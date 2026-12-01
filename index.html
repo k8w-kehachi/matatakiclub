@@ -73,10 +73,17 @@
       font-weight: bold;
     }
 
-    /* 1st〜3rd のみ背景色を変更 */
+    /* 1st〜3rd の背景色 */
     .rank-1 { background-color: #6b5300; color: #fff3b0; font-weight: bold; }
     .rank-2 { background-color: #4f565e; color: #f1f5f9; font-weight: bold; }
     .rank-3 { background-color: #693c1e; color: #fed7aa; font-weight: bold; }
+
+    /* 4th〜10th：太文字＋薄い黄緑色背景 */
+    .rank-4to10 {
+      background-color: #d9f99d;
+      color: #1a2e05;
+      font-weight: bold;
+    }
 
     .loading { padding: 20px; color: #aaa; }
   </style>
@@ -101,14 +108,17 @@
       return `https://mc-heads.net/avatar/${encodeURIComponent(playerName)}/64`;
     }
 
-    // 1st〜3rd に対応するCSSクラス名を返す
+    // 1st, 2nd, 3rd, 4th〜10th に対応するCSSクラス名を返す
     function getRankClass(val) {
-      const rankMap = {
-        "1st": "rank-1",
-        "2nd": "rank-2",
-        "3rd": "rank-3"
-      };
-      return rankMap[val.toLowerCase()] || "";
+      const normalized = val.toLowerCase();
+      if (normalized === "1st") return "rank-1";
+      if (normalized === "2nd") return "rank-2";
+      if (normalized === "3rd") return "rank-3";
+
+      const rank4to10Set = new Set(["4th", "5th", "6th", "7th", "8th", "9th", "10th"]);
+      if (rank4to10Set.has(normalized)) return "rank-4to10";
+
+      return "";
     }
 
     async function init() {
