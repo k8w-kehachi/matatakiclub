@@ -73,17 +73,10 @@
       font-weight: bold;
     }
 
-    /* 1st〜10th 順位ごとの背景色 */
-    .rank-1  { background-color: #6b5300; color: #fff3b0; font-weight: bold; }
-    .rank-2  { background-color: #4f565e; color: #f1f5f9; font-weight: bold; }
-    .rank-3  { background-color: #693c1e; color: #fed7aa; font-weight: bold; }
-    .rank-4  { background-color: #1e4d3b; color: #a7f3d0; font-weight: bold; }
-    .rank-5  { background-color: #1d4ed8; color: #dbeafe; font-weight: bold; }
-    .rank-6  { background-color: #1e3a8a; color: #bfdbfe; font-weight: bold; }
-    .rank-7  { background-color: #4338ca; color: #e0e7ff; font-weight: bold; }
-    .rank-8  { background-color: #5b21b6; color: #ede9fe; font-weight: bold; }
-    .rank-9  { background-color: #6d28d9; color: #f3e8ff; font-weight: bold; }
-    .rank-10 { background-color: #3f3f46; color: #e4e4e7; font-weight: bold; }
+    /* 1st〜3rd のみ背景色を変更 */
+    .rank-1 { background-color: #6b5300; color: #fff3b0; font-weight: bold; }
+    .rank-2 { background-color: #4f565e; color: #f1f5f9; font-weight: bold; }
+    .rank-3 { background-color: #693c1e; color: #fed7aa; font-weight: bold; }
 
     .loading { padding: 20px; color: #aaa; }
   </style>
@@ -108,19 +101,12 @@
       return `https://mc-heads.net/avatar/${encodeURIComponent(playerName)}/64`;
     }
 
-    // 1st〜10th に対応するCSSクラス名を返す
+    // 1st〜3rd に対応するCSSクラス名を返す
     function getRankClass(val) {
       const rankMap = {
         "1st": "rank-1",
         "2nd": "rank-2",
-        "3rd": "rank-3",
-        "4th": "rank-4",
-        "5th": "rank-5",
-        "6th": "rank-6",
-        "7th": "rank-7",
-        "8th": "rank-8",
-        "9th": "rank-9",
-        "10th": "rank-10"
+        "3rd": "rank-3"
       };
       return rankMap[val.toLowerCase()] || "";
     }
