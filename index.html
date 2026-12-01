@@ -39,7 +39,7 @@
       background-color: #252525;
       font-weight: bold;
       border-bottom: 2px solid #444;
-      vertical-align: middle;
+      vertical-align: bottom;
     }
     /* 1列目（1〜10位ランクイン人数）を固定 */
     th:nth-child(1), td:nth-child(1) {
@@ -68,12 +68,30 @@
     thead th:nth-child(2) {
       z-index: 3;
       color: #e0e0e0;
+      vertical-align: middle;
     }
+
+    /* プレイヤーヘッダー内の縦並び（順位 → ポイント → スキン → 名前） */
     .player-header {
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 6px;
+      gap: 4px;
+    }
+    .member-rank {
+      font-size: 0.95rem;
+      font-weight: bold;
+      color: #f8fafc;
+    }
+    .member-rank.top-1 { color: #ffd700; }
+    .member-rank.top-2 { color: #e2e8f0; }
+    .member-rank.top-3 { color: #fdba74; }
+
+    .member-points {
+      font-size: 0.78rem;
+      font-weight: normal;
+      color: #a1a1aa;
+      margin-bottom: 4px;
     }
     .skin-img {
       width: 48px;
@@ -86,6 +104,7 @@
     .player-name {
       font-size: 0.95rem;
       font-weight: bold;
+      margin-top: 2px;
     }
 
     /* 1st〜3rd の背景色 */
@@ -111,10 +130,12 @@
   </div>
 
   <script>
-    // スプレッドシートの公開CSV URL
-    const CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSZcUp7yh9oCsq6_lZNC9W5TiFiXax31s8rAfWVEAjZeg_fPHNwB3Q8Y2RYqlnqmX0R8kKnv2TLSNXV/pub?gid=1287213710&single=true&output=csv";
+    // 1. 戦績スプレッドシートの公開CSV URL
+    const RESULTS_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSZcUp7yh9oCsq6_lZNC9W5TiFiXax31s8rAfWVEAjZeg_fPHNwB3Q8Y2RYqlnqmX0R8kKnv2TLSNXV/pub?gid=1287213710&single=true&output=csv";
 
-    // スプレッドシート1行目の「コース名列」の見出しと、表示フラグ行の名前
+    // 2. ポイント配点表スプレッドシートの公開CSV URL
+    const POINTS_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSZcUp7yh9oCsq6_lZNC9W5TiFiXax31s8rAfWVEAjZeg_fPHNwB3Q8Y2RYqlnqmX0R8kKnv2TLSNXV/pub?gid=1265643872&single=true&output=csv";
+
     const COURSE_HEADER = "course";
     const SHOW_ROW_LABEL = "show";
 
@@ -123,12 +144,10 @@
       "6th", "7th", "8th", "9th", "10th"
     ]);
 
-    // スキン取得用の無料API（Minecraft MCIDから顔画像を取得）
     function getSkinImageUrl(playerName) {
       return `https://mc-heads.net/avatar/${encodeURIComponent(playerName)}/64`;
     }
 
-    // 1st, 2nd, 3rd, 4th〜10th に対応するCSSクラス名を返す
     function getRankClass(val) {
       const normalized = val.toLowerCase();
       if (normalized === "1st") return "rank-1";
@@ -138,14 +157,64 @@
       return "";
     }
 
+    // 順位表記を配点表のキーに正規化 ("1st" -> "1", "Top 20" -> "top20" など)
+    function normalizeRankKey(rawVal) {
+      const s = (rawVal || "").trim().toLowerCase().replace(/\s+/g, "");
+      if (!s || s === "--" || s === "-") return "";
+
+      // "1st", "2nd", "3rd", "4th" 〜 "10th" や "1位" を数字だけに統一
+      const ordinalMatch = s.match(/^(\d+)(?:st|nd|rd|th|位)?$/);
+      if (ordinalMatch) {
+        return ordinalMatch[1];
+      }
+      return s; // "top20", "top50", "top100" などはそのまま小文字・空白なしで返す
+    }
+
+    // 配点表CSVをパースして { "1": 100, "2": 75, ..., "top20": 3, ... } のMapを作る
+    function buildPointMap(pointsCsvText) {
+      const parsed = Papa.parse(pointsCsvText, {
+        header: true,
+        skipEmptyLines: true
+      });
+
+      const pointMap = new Map();
+      const fields = parsed.meta.fields || [];
+      const rankCol = fields.find(f => f.trim().toLowerCase() === "rank") || fields[0];
+      const pointCol = fields.find(f => f.trim().toLowerCase() === "point") || fields[1];
+
+      if (!rankCol || !pointCol) return pointMap;
+
+      parsed.data.forEach(row => {
+        const key = normalizeRankKey(row[rankCol]);
+        const pts = Number((row[pointCol] || "").toString().trim());
+        if (key && !Number.isNaN(pts)) {
+          pointMap.set(key, pts);
+        }
+      });
+
+      return pointMap;
+    }
+
     async function init() {
       const container = document.getElementById("app");
       try {
-        const response = await fetch(CSV_URL);
-        if (!response.ok) throw new Error("CSVの取得に失敗しました");
-        const csvText = await response.text();
+        // 戦績CSVと配点表CSVを並列で取得
+        const [resultsRes, pointsRes] = await Promise.all([
+          fetch(RESULTS_CSV_URL),
+          fetch(POINTS_CSV_URL)
+        ]);
 
-        const parsed = Papa.parse(csvText, {
+        if (!resultsRes.ok) throw new Error("戦績CSVの取得に失敗しました");
+        if (!pointsRes.ok) throw new Error("配点表CSVの取得に失敗しました");
+
+        const [resultsCsvText, pointsCsvText] = await Promise.all([
+          resultsRes.text(),
+          pointsRes.text()
+        ]);
+
+        const pointMap = buildPointMap(pointsCsvText);
+
+        const parsed = Papa.parse(resultsCsvText, {
           header: false,
           skipEmptyLines: true
         });
@@ -186,7 +255,9 @@
           candidatePlayers.push({
             name: playerName,
             colIndex: colIdx,
-            isChecked
+            isChecked,
+            totalPoints: 0,
+            memberRank: 1
           });
         }
 
@@ -200,6 +271,28 @@
           return;
         }
 
+        // 各プレイヤーの合計ポイントを計算
+        targetPlayers.forEach(player => {
+          let sum = 0;
+          dataRows.forEach(row => {
+            const rawVal = (row[player.colIndex] || "").trim();
+            const key = normalizeRankKey(rawVal);
+            if (key && pointMap.has(key)) {
+              sum += pointMap.get(key);
+            }
+          });
+          player.totalPoints = sum;
+        });
+
+        // メンバー内での順位を算出（同点の場合は同じ順位）
+        const sortedPoints = [...targetPlayers]
+          .map(p => p.totalPoints)
+          .sort((a, b) => b - a);
+
+        targetPlayers.forEach(player => {
+          player.memberRank = sortedPoints.indexOf(player.totalPoints) + 1;
+        });
+
         renderTable(targetPlayers, dataRows, courseColIndex, container);
       } catch (err) {
         container.innerHTML = `<div class="loading">エラー: ${err.message}</div>`;
@@ -211,7 +304,7 @@
       const thead = document.createElement("thead");
       const tbody = document.createElement("tbody");
 
-      // --- ヘッダー行（1〜10位人数 | コース名 | スキン画像 + プレイヤー名） ---
+      // --- ヘッダー行（1〜10位人数 | コース名 | 順位・ポイント・スキン・名前） ---
       const headerTr = document.createElement("tr");
 
       const countTh = document.createElement("th");
@@ -228,6 +321,20 @@
         const wrapper = document.createElement("div");
         wrapper.className = "player-header";
 
+        // 1. メンバー内順位
+        const rankSpan = document.createElement("span");
+        rankSpan.className = "member-rank";
+        if (player.memberRank === 1) rankSpan.classList.add("top-1");
+        if (player.memberRank === 2) rankSpan.classList.add("top-2");
+        if (player.memberRank === 3) rankSpan.classList.add("top-3");
+        rankSpan.textContent = `${player.memberRank}位`;
+
+        // 2. 合計ポイント（少し小さめの文字）
+        const ptsSpan = document.createElement("span");
+        ptsSpan.className = "member-points";
+        ptsSpan.textContent = `${player.totalPoints}pt`;
+
+        // 3. スキン画像
         const img = document.createElement("img");
         img.src = getSkinImageUrl(player.name);
         img.alt = player.name;
@@ -237,10 +344,13 @@
           this.src = "https://mc-heads.net/avatar/MHF_Steve/64";
         };
 
+        // 4. プレイヤー名
         const nameSpan = document.createElement("span");
         nameSpan.className = "player-name";
         nameSpan.textContent = player.name;
 
+        wrapper.appendChild(rankSpan);
+        wrapper.appendChild(ptsSpan);
         wrapper.appendChild(img);
         wrapper.appendChild(nameSpan);
         th.appendChild(wrapper);
@@ -253,7 +363,6 @@
         const courseName = (row[courseColIndex] || "").trim();
         const tr = document.createElement("tr");
 
-        // 表示対象プレイヤーのうち 1st〜10th に入った人数をカウント
         let top10Count = 0;
         players.forEach(player => {
           const val = ((row[player.colIndex] || "").trim()).toLowerCase();
@@ -262,17 +371,14 @@
           }
         });
 
-        // 1列目: 1〜10位ランクイン人数
         const countTd = document.createElement("td");
         countTd.textContent = top10Count;
         tr.appendChild(countTd);
 
-        // 2列目: コース名
         const courseTd = document.createElement("td");
         courseTd.textContent = courseName;
         tr.appendChild(courseTd);
 
-        // 3列目以降: 各プレイヤーの順位
         players.forEach(player => {
           const td = document.createElement("td");
           const val = ((row[player.colIndex] || "").trim()) || "--";
