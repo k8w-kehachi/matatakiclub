@@ -35,13 +35,11 @@
       border-right: 1px solid #2a2a2a;
       white-space: nowrap;
     }
-    /* 上部のプレイヤー名ヘッダーを固定 */
     thead th {
       background-color: #252525;
       font-weight: bold;
       border-bottom: 2px solid #444;
     }
-    /* 左端のコース名列を固定 */
     th:first-child, td:first-child {
       position: sticky;
       left: 0;
@@ -68,19 +66,12 @@
   </div>
 
   <script>
-    // 1. スプレッドシートの公開CSV URL
+    // スプレッドシートの公開CSV URL
     const CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSZcUp7yh9oCsq6_lZNC9W5TiFiXax31s8rAfWVEAjZeg_fPHNwB3Q8Y2RYqlnqmX0R8kKnv2TLSNXV/pub?gid=1287213710&single=true&output=csv";
 
-    // 2. 表示したい特定のプレイヤー名（スプレッドシートの name 列と一致させる）
-    // ※空配列 [] にするとスプレッドシート上の全員を表示します
-    const TARGET_PLAYERS = [
-      "Player1",
-      "Player2",
-      "Player3"
-    ];
-
-    // 3. スプレッドシートのプレイヤー名列の見出し
-    const NAME_HEADER = "name";
+    // スプレッドシート1行目の「コース名列」の見出しと、表示フラグ行の名前
+    const COURSE_HEADER = "course";
+    const SHOW_ROW_LABEL = "show";
 
     async function init() {
       const container = document.getElementById("app");
@@ -89,70 +80,102 @@
         if (!response.ok) throw new Error("CSVの取得に失敗しました");
         const csvText = await response.text();
 
+        // 縦軸がコース・横軸がプレイヤーなので header: false で2次元配列として読む
         const parsed = Papa.parse(csvText, {
-          header: true,
+          header: false,
           skipEmptyLines: true
         });
 
-        const allRows = parsed.data;
-        const headers = parsed.meta.fields || [];
-
-        // 特定のプレイヤーだけを抽出（TARGET_PLAYERSの順番通りに並べる）
-        let players = [];
-        if (TARGET_PLAYERS.length > 0) {
-          players = TARGET_PLAYERS
-            .map(target => allRows.find(row => (row[NAME_HEADER] || "").trim() === target))
-            .filter(Boolean);
-        } else {
-          players = allRows.filter(row => (row[NAME_HEADER] || "").trim() !== "");
-        }
-
-        if (players.length === 0) {
-          container.innerHTML = `<div class="loading">該当するプレイヤーが見つかりませんでした。TARGET_PLAYERS とシートの「${NAME_HEADER}」列を確認してください。</div>`;
+        const matrix = parsed.data;
+        if (matrix.length < 2) {
+          container.innerHTML = `<div class="loading">データが空か、行数が足りません。</div>`;
           return;
         }
 
-        // name列以外のすべての列を縦軸のコース項目として抽出
-        const courseHeaders = headers.filter(h => h.trim() !== "" && h.trim() !== NAME_HEADER);
+        const topRow = matrix[0].map(cell => (cell || "").trim());
+        const courseColIndex = Math.max(0, topRow.indexOf(COURSE_HEADER));
 
-        renderTable(players, courseHeaders, container);
+        // show行を探す（あれば抽出してデータ行から除外）
+        let showRow = null;
+        const dataRows = [];
+
+        for (let i = 1; i < matrix.length; i++) {
+          const row = matrix[i];
+          const label = (row[courseColIndex] || "").trim();
+          if (!label) continue;
+
+          if (label.toLowerCase() === SHOW_ROW_LABEL.toLowerCase()) {
+            showRow = row;
+          } else {
+            dataRows.push(row);
+          }
+        }
+
+        // 横軸のプレイヤー列を収集（course列以外で名前が入っている列）
+        const candidatePlayers = [];
+        for (let colIdx = 0; colIdx < topRow.length; colIdx++) {
+          if (colIdx === courseColIndex) continue;
+          const playerName = topRow[colIdx];
+          if (!playerName) continue;
+
+          const flagVal = showRow ? (showRow[colIdx] || "").trim().toLowerCase() : "";
+          const isChecked = flagVal === "1" || flagVal === "true" || flagVal === "○" || flagVal === "yes";
+
+          candidatePlayers.push({
+            name: playerName,
+            colIndex: colIdx,
+            isChecked
+          });
+        }
+
+        // show行に1つでもチェックがあればチェック済みの人のみ、なければ全員表示
+        const hasAnyCheck = candidatePlayers.some(p => p.isChecked);
+        const targetPlayers = hasAnyCheck
+          ? candidatePlayers.filter(p => p.isChecked)
+          : candidatePlayers;
+
+        if (targetPlayers.length === 0) {
+          container.innerHTML = `<div class="loading">表示対象のプレイヤーが見つかりませんでした。</div>`;
+          return;
+        }
+
+        renderTable(targetPlayers, dataRows, courseColIndex, container);
       } catch (err) {
         container.innerHTML = `<div class="loading">エラー: ${err.message}</div>`;
       }
     }
 
-    function renderTable(players, courseHeaders, container) {
+    function renderTable(players, dataRows, courseColIndex, container) {
       const table = document.createElement("table");
       const thead = document.createElement("thead");
       const tbody = document.createElement("tbody");
 
-      // --- ヘッダー行（横軸：プレイヤー名） ---
+      // --- ヘッダー行（横軸：対象プレイヤー） ---
       const headerTr = document.createElement("tr");
 
       const cornerTh = document.createElement("th");
-      cornerTh.textContent = "course";
+      cornerTh.textContent = COURSE_HEADER;
       headerTr.appendChild(cornerTh);
 
       players.forEach(player => {
         const th = document.createElement("th");
-        th.textContent = (player[NAME_HEADER] || "").trim();
+        th.textContent = player.name;
         headerTr.appendChild(th);
       });
       thead.appendChild(headerTr);
 
       // --- データ行（縦軸：コースごと） ---
-      courseHeaders.forEach(course => {
+      dataRows.forEach(row => {
+        const courseName = (row[courseColIndex] || "").trim();
         const tr = document.createElement("tr");
 
-        // 左端：コース名
         const courseTd = document.createElement("td");
-        courseTd.textContent = course;
+        courseTd.textContent = courseName;
         tr.appendChild(courseTd);
 
-        // 各プレイヤーの該当コースの戦績
         players.forEach(player => {
           const td = document.createElement("td");
-          const val = (player[course] || "").trim() || "--";
+          const val = ((row[player.colIndex] || "").trim()) || "--";
           td.textContent = val;
 
           if (val === "1st") td.classList.add("rank-1");
