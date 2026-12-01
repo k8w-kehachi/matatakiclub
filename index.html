@@ -39,7 +39,9 @@
       background-color: #252525;
       font-weight: bold;
       border-bottom: 2px solid #444;
+      vertical-align: middle;
     }
+    /* 左端のコース名列を固定 */
     th:first-child, td:first-child {
       position: sticky;
       left: 0;
@@ -52,9 +54,37 @@
     thead th:first-child {
       z-index: 3;
     }
-    .rank-1 { color: #ffd700; font-weight: bold; }
-    .rank-2 { color: #c0c0c0; font-weight: bold; }
-    .rank-3 { color: #cd7f32; font-weight: bold; }
+    .player-header {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+    .skin-img {
+      width: 48px;
+      height: 48px;
+      image-rendering: pixelated;
+      border-radius: 6px;
+      background-color: #333;
+      display: block;
+    }
+    .player-name {
+      font-size: 0.95rem;
+      font-weight: bold;
+    }
+
+    /* 1st〜10th 順位ごとの背景色 */
+    .rank-1  { background-color: #6b5300; color: #fff3b0; font-weight: bold; }
+    .rank-2  { background-color: #4f565e; color: #f1f5f9; font-weight: bold; }
+    .rank-3  { background-color: #693c1e; color: #fed7aa; font-weight: bold; }
+    .rank-4  { background-color: #1e4d3b; color: #a7f3d0; font-weight: bold; }
+    .rank-5  { background-color: #1d4ed8; color: #dbeafe; font-weight: bold; }
+    .rank-6  { background-color: #1e3a8a; color: #bfdbfe; font-weight: bold; }
+    .rank-7  { background-color: #4338ca; color: #e0e7ff; font-weight: bold; }
+    .rank-8  { background-color: #5b21b6; color: #ede9fe; font-weight: bold; }
+    .rank-9  { background-color: #6d28d9; color: #f3e8ff; font-weight: bold; }
+    .rank-10 { background-color: #3f3f46; color: #e4e4e7; font-weight: bold; }
+
     .loading { padding: 20px; color: #aaa; }
   </style>
 </head>
@@ -73,6 +103,28 @@
     const COURSE_HEADER = "course";
     const SHOW_ROW_LABEL = "show";
 
+    // スキン取得用の無料API（Minecraft MCIDから顔画像を取得）
+    function getSkinImageUrl(playerName) {
+      return `https://mc-heads.net/avatar/${encodeURIComponent(playerName)}/64`;
+    }
+
+    // 1st〜10th に対応するCSSクラス名を返す
+    function getRankClass(val) {
+      const rankMap = {
+        "1st": "rank-1",
+        "2nd": "rank-2",
+        "3rd": "rank-3",
+        "4th": "rank-4",
+        "5th": "rank-5",
+        "6th": "rank-6",
+        "7th": "rank-7",
+        "8th": "rank-8",
+        "9th": "rank-9",
+        "10th": "rank-10"
+      };
+      return rankMap[val.toLowerCase()] || "";
+    }
+
     async function init() {
       const container = document.getElementById("app");
       try {
@@ -80,7 +132,6 @@
         if (!response.ok) throw new Error("CSVの取得に失敗しました");
         const csvText = await response.text();
 
-        // 縦軸がコース・横軸がプレイヤーなので header: false で2次元配列として読む
         const parsed = Papa.parse(csvText, {
           header: false,
           skipEmptyLines: true
@@ -95,7 +146,6 @@
         const topRow = matrix[0].map(cell => (cell || "").trim());
         const courseColIndex = Math.max(0, topRow.indexOf(COURSE_HEADER));
 
-        // show行を探す（あれば抽出してデータ行から除外）
         let showRow = null;
         const dataRows = [];
 
@@ -111,7 +161,6 @@
           }
         }
 
-        // 横軸のプレイヤー列を収集（course列以外で名前が入っている列）
         const candidatePlayers = [];
         for (let colIdx = 0; colIdx < topRow.length; colIdx++) {
           if (colIdx === courseColIndex) continue;
@@ -128,7 +177,6 @@
           });
         }
 
-        // show行に1つでもチェックがあればチェック済みの人のみ、なければ全員表示
         const hasAnyCheck = candidatePlayers.some(p => p.isChecked);
         const targetPlayers = hasAnyCheck
           ? candidatePlayers.filter(p => p.isChecked)
@@ -150,7 +198,7 @@
       const thead = document.createElement("thead");
       const tbody = document.createElement("tbody");
 
-      // --- ヘッダー行（横軸：対象プレイヤー） ---
+      // --- ヘッダー行（横軸：スキン画像 + プレイヤー名） ---
       const headerTr = document.createElement("tr");
 
       const cornerTh = document.createElement("th");
@@ -159,7 +207,26 @@
 
       players.forEach(player => {
         const th = document.createElement("th");
-        th.textContent = player.name;
+
+        const wrapper = document.createElement("div");
+        wrapper.className = "player-header";
+
+        const img = document.createElement("img");
+        img.src = getSkinImageUrl(player.name);
+        img.alt = player.name;
+        img.className = "skin-img";
+        img.onerror = function() {
+          this.onerror = null;
+          this.src = "https://mc-heads.net/avatar/MHF_Steve/64";
+        };
+
+        const nameSpan = document.createElement("span");
+        nameSpan.className = "player-name";
+        nameSpan.textContent = player.name;
+
+        wrapper.appendChild(img);
+        wrapper.appendChild(nameSpan);
+        th.appendChild(wrapper);
         headerTr.appendChild(th);
       });
       thead.appendChild(headerTr);
@@ -178,9 +245,10 @@
           const val = ((row[player.colIndex] || "").trim()) || "--";
           td.textContent = val;
 
-          if (val === "1st") td.classList.add("rank-1");
-          if (val === "2nd") td.classList.add("rank-2");
-          if (val === "3rd") td.classList.add("rank-3");
+          const rankClass = getRankClass(val);
+          if (rankClass) {
+            td.classList.add(rankClass);
+          }
 
           tr.appendChild(td);
         });
