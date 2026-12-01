@@ -41,18 +41,33 @@
       border-bottom: 2px solid #444;
       vertical-align: middle;
     }
-    /* 左端のコース名列を固定 */
-    th:first-child, td:first-child {
+    /* 1列目（1〜10位ランクイン人数）を固定 */
+    th:nth-child(1), td:nth-child(1) {
       position: sticky;
       left: 0;
+      background-color: #202020;
+      font-weight: bold;
+      text-align: center;
+      z-index: 2;
+      width: 64px;
+      min-width: 64px;
+      box-sizing: border-box;
+      color: #a3e635;
+    }
+    /* 2列目（コース名）を固定 */
+    th:nth-child(2), td:nth-child(2) {
+      position: sticky;
+      left: 64px;
       background-color: #252525;
       font-weight: bold;
       text-align: left;
       z-index: 2;
       border-right: 2px solid #444;
     }
-    thead th:first-child {
+    thead th:nth-child(1),
+    thead th:nth-child(2) {
       z-index: 3;
+      color: #e0e0e0;
     }
     .player-header {
       display: flex;
@@ -103,6 +118,11 @@
     const COURSE_HEADER = "course";
     const SHOW_ROW_LABEL = "show";
 
+    const TOP10_SET = new Set([
+      "1st", "2nd", "3rd", "4th", "5th",
+      "6th", "7th", "8th", "9th", "10th"
+    ]);
+
     // スキン取得用の無料API（Minecraft MCIDから顔画像を取得）
     function getSkinImageUrl(playerName) {
       return `https://mc-heads.net/avatar/${encodeURIComponent(playerName)}/64`;
@@ -114,10 +134,7 @@
       if (normalized === "1st") return "rank-1";
       if (normalized === "2nd") return "rank-2";
       if (normalized === "3rd") return "rank-3";
-
-      const rank4to10Set = new Set(["4th", "5th", "6th", "7th", "8th", "9th", "10th"]);
-      if (rank4to10Set.has(normalized)) return "rank-4to10";
-
+      if (TOP10_SET.has(normalized)) return "rank-4to10";
       return "";
     }
 
@@ -194,8 +211,12 @@
       const thead = document.createElement("thead");
       const tbody = document.createElement("tbody");
 
-      // --- ヘッダー行（横軸：スキン画像 + プレイヤー名） ---
+      // --- ヘッダー行（1〜10位人数 | コース名 | スキン画像 + プレイヤー名） ---
       const headerTr = document.createElement("tr");
+
+      const countTh = document.createElement("th");
+      countTh.textContent = "Top 10";
+      headerTr.appendChild(countTh);
 
       const cornerTh = document.createElement("th");
       cornerTh.textContent = COURSE_HEADER;
@@ -232,10 +253,26 @@
         const courseName = (row[courseColIndex] || "").trim();
         const tr = document.createElement("tr");
 
+        // 表示対象プレイヤーのうち 1st〜10th に入った人数をカウント
+        let top10Count = 0;
+        players.forEach(player => {
+          const val = ((row[player.colIndex] || "").trim()).toLowerCase();
+          if (TOP10_SET.has(val)) {
+            top10Count++;
+          }
+        });
+
+        // 1列目: 1〜10位ランクイン人数
+        const countTd = document.createElement("td");
+        countTd.textContent = top10Count;
+        tr.appendChild(countTd);
+
+        // 2列目: コース名
         const courseTd = document.createElement("td");
         courseTd.textContent = courseName;
         tr.appendChild(courseTd);
 
+        // 3列目以降: 各プレイヤーの順位
         players.forEach(player => {
           const td = document.createElement("td");
           const val = ((row[player.colIndex] || "").trim()) || "--";
