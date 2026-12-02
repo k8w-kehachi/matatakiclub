@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Player Results</title>
+  <title>Matataki club point ranking</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
   <style>
     body {
@@ -96,7 +96,6 @@
     }
 
     /* --- 左側固定列のレイアウトと位置調整 --- */
-    /* 1列目: WR難易度（赤背景） */
     th.col-diff-wr, td.col-diff-wr {
       position: sticky;
       left: 0;
@@ -109,7 +108,6 @@
       background-color: #7f1d1d;
       color: #fee2e2;
     }
-    /* 2列目: Top10難易度（青背景） */
     th.col-diff-top10, td.col-diff-top10 {
       position: sticky;
       left: 54px;
@@ -123,7 +121,6 @@
       color: #dbeafe;
       border-right: 2px solid #3a3a3a;
     }
-    /* 3列目: コース名 */
     th.col-course, td.col-course {
       position: sticky;
       left: 108px;
@@ -137,7 +134,6 @@
       text-align: left;
       z-index: 2;
     }
-    /* 4列目: WR動画 */
     th.col-vid-wr, td.col-vid-wr {
       position: sticky;
       left: 278px;
@@ -148,7 +144,6 @@
       background-color: #222222;
       z-index: 2;
     }
-    /* 5列目: Top10動画 */
     th.col-vid-top10, td.col-vid-top10 {
       position: sticky;
       left: 322px;
@@ -161,7 +156,6 @@
       border-right: 2px solid #444;
     }
 
-    /* ヘッダー行と左固定列が重なる左上エリアは最前面（z-index: 4） */
     thead th.col-diff-wr,
     thead th.col-diff-top10,
     thead th.col-course,
@@ -220,7 +214,7 @@
       font-size: 0.8rem;
     }
 
-    /* プレイヤーヘッダー内の縦並び（順位 → ポイント → スキン → 名前） */
+    /* プレイヤーヘッダー内の縦並び（順位 → ポイント → [WRバッヂ] スキン [ALLバッヂ] → 名前） */
     .player-header {
       display: flex;
       flex-direction: column;
@@ -242,6 +236,113 @@
       color: #a1a1aa;
       margin-bottom: 4px;
     }
+
+    .skin-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .badge-slot {
+      width: 42px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* メダル型バッヂ */
+    .medal-badge {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 34px;
+      height: 28px;
+      padding: 0 5px;
+      border-radius: 999px;
+      font-size: 0.62rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1;
+      cursor: help;
+      user-select: none;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.45);
+    }
+
+    /* バッヂ色テーマ */
+    .medal-gold {
+      background-color: #6b5300;
+      color: #fff3b0;
+      border: 1.5px solid #eab308;
+    }
+    .medal-silver {
+      background-color: #4f565e;
+      color: #f1f5f9;
+      border: 1.5px solid #cbd5e1;
+    }
+    .medal-bronze {
+      background-color: #693c1e;
+      color: #fed7aa;
+      border: 1.5px solid #d97706;
+    }
+    .medal-lime {
+      background-color: #d9f99d;
+      color: #1a2e05;
+      border: 1.5px solid #84cc16;
+    }
+    .medal-white {
+      background-color: #f8fafc;
+      color: #0f172a;
+      border: 1.5px solid #cbd5e1;
+    }
+
+    /* メダル下部の赤線（1本 / 2本） */
+    .medal-stripe-1::after,
+    .medal-stripe-2::after {
+      content: "";
+      position: absolute;
+      left: 5px;
+      right: 5px;
+      bottom: -4px;
+      height: 2px;
+      background-color: #ef4444;
+      border-radius: 2px;
+    }
+    .medal-stripe-2::before {
+      content: "";
+      position: absolute;
+      left: 5px;
+      right: 5px;
+      bottom: -8px;
+      height: 2px;
+      background-color: #ef4444;
+      border-radius: 2px;
+    }
+
+    /* ホバー時の説明ツールチップ */
+    .medal-badge[data-tooltip]:hover::before,
+    .medal-badge[data-tooltip]:hover::after {
+      opacity: 1;
+      pointer-events: none;
+    }
+    .medal-badge[data-tooltip]::after {
+      content: attr(data-tooltip);
+      position: fixed;
+      transform: translate(-50%, -100%);
+      background: #09090b;
+      color: #f4f4f5;
+      border: 1px solid #52525b;
+      border-radius: 6px;
+      padding: 6px 9px;
+      font-size: 0.75rem;
+      font-weight: normal;
+      white-space: nowrap;
+      z-index: 9999;
+      opacity: 0;
+      transition: opacity 0.12s ease;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.7);
+    }
+
     .skin-img {
       width: 48px;
       height: 48px;
@@ -273,7 +374,7 @@
 </head>
 <body>
 
-  <h1>Player Results</h1>
+  <h1>Matataki club point ranking</h1>
   <div class="sort-bar" id="sort-bar" style="display: none;"></div>
   <div class="table-container" id="app">
     <div class="loading">データを読み込み中...</div>
@@ -303,15 +404,14 @@
       "6th", "7th", "8th", "9th", "10th"
     ]);
 
-    // ソート状態管理用
     let appState = {
       players: [],
       courseItems: [],
       courseColIndex: 0,
       videoMap: new Map(),
       diffMap: new Map(),
-      sortKey: "default", // "default" | "diff_wr" | "diff_top10" | "player:<index>"
-      sortDir: "asc"      // "asc" | "desc"
+      sortKey: "default",
+      sortDir: "asc"
     };
 
     function getSkinImageUrl(playerName) {
@@ -349,7 +449,149 @@
       return s;
     }
 
-    // 順位文字列をソート用の数値に変換（小さいほど上位、記録なしはInfinity）
+    // 順位を数値化（1st -> 1, 10th -> 10, top20 -> 20, top50 -> 50, top100 -> 100, 未達成 -> Infinity）
+    function getAchievedRankLevel(rawVal) {
+      const s = (rawVal || "").trim().toLowerCase().replace(/\s+/g, "");
+      if (!s || s === "--" || s === "-") return Number.POSITIVE_INFINITY;
+
+      const ordinalMatch = s.match(/^(\d+)(?:st|nd|rd|th|位)?$/);
+      if (ordinalMatch) {
+        return Number(ordinalMatch[1]);
+      }
+
+      const topMatch = s.match(/^top(\d+)$/);
+      if (topMatch) {
+        return Number(topMatch[1]);
+      }
+
+      return Number.POSITIVE_INFINITY;
+    }
+
+    // プレイヤーの全コース記録から左右バッヂ情報を算出
+    function computePlayerBadges(player, dataRows) {
+      let hasWr = false;
+      let worstLevel = 0; // 全コース中もっとも悪い順位レベル（数値が大きいほど悪い）
+
+      dataRows.forEach(row => {
+        const rawVal = (row[player.colIndex] || "").trim();
+        const level = getAchievedRankLevel(rawVal);
+
+        if (level === 1) {
+          hasWr = true;
+        }
+        if (level > worstLevel) {
+          worstLevel = level;
+        }
+      });
+
+      const leftBadge = hasWr
+        ? {
+            text: "WR",
+            colorClass: "medal-gold",
+            stripeClass: "",
+            tooltip: "1st（WR）の記録を1つ以上獲得"
+          }
+        : null;
+
+      // 対象コースが存在し、全コースで何らかの順位（<= 100）を満たしている場合のみ右バッヂを付与
+      let rightBadge = null;
+      if (dataRows.length > 0 && worstLevel <= 100) {
+        if (worstLevel === 1) {
+          rightBadge = {
+            text: "ALL1",
+            colorClass: "medal-gold",
+            stripeClass: "medal-stripe-2",
+            tooltip: "すべてのコースで1st以上を達成（赤線2本）"
+          };
+        } else if (worstLevel === 2) {
+          rightBadge = {
+            text: "ALL2",
+            colorClass: "medal-silver",
+            stripeClass: "medal-stripe-2",
+            tooltip: "すべてのコースで2nd以上を達成（赤線2本）"
+          };
+        } else if (worstLevel === 3) {
+          rightBadge = {
+            text: "ALL3",
+            colorClass: "medal-bronze",
+            stripeClass: "medal-stripe-2",
+            tooltip: "すべてのコースで3rd以上を達成（赤線2本）"
+          };
+        } else if (worstLevel === 4 || worstLevel === 5) {
+          rightBadge = {
+            text: `ALL${worstLevel}`,
+            colorClass: "medal-lime",
+            stripeClass: "medal-stripe-2",
+            tooltip: `すべてのコースで${worstLevel}th以上を達成（赤線2本）`
+          };
+        } else if (worstLevel >= 6 && worstLevel <= 8) {
+          rightBadge = {
+            text: `ALL${worstLevel}`,
+            colorClass: "medal-lime",
+            stripeClass: "medal-stripe-1",
+            tooltip: `すべてのコースで${worstLevel}th以上を達成（赤線1本）`
+          };
+        } else if (worstLevel === 9 || worstLevel === 10) {
+          rightBadge = {
+            text: `ALL${worstLevel}`,
+            colorClass: "medal-lime",
+            stripeClass: "",
+            tooltip: `すべてのコースで${worstLevel}th以上を達成`
+          };
+        } else if (worstLevel <= 20) {
+          rightBadge = {
+            text: "ALL20",
+            colorClass: "medal-white",
+            stripeClass: "medal-stripe-2",
+            tooltip: "すべてのコースでTOP20以上を達成（赤線2本）"
+          };
+        } else if (worstLevel <= 50) {
+          rightBadge = {
+            text: "ALL50",
+            colorClass: "medal-white",
+            stripeClass: "medal-stripe-1",
+            tooltip: "すべてのコースでTOP50以上を達成（赤線1本）"
+          };
+        } else if (worstLevel <= 100) {
+          rightBadge = {
+            text: "ALL100",
+            colorClass: "medal-white",
+            stripeClass: "",
+            tooltip: "すべてのコースでTOP100以上を達成"
+          };
+        }
+      }
+
+      return { leftBadge, rightBadge };
+    }
+
+    function createBadgeElement(badgeInfo) {
+      const el = document.createElement("span");
+      el.className = `medal-badge ${badgeInfo.colorClass} ${badgeInfo.stripeClass}`.trim();
+      el.textContent = badgeInfo.text;
+      el.setAttribute("data-tooltip", badgeInfo.tooltip);
+
+      // ツールチップ位置をマウスカーソル直上に追従させる
+      el.addEventListener("mousemove", (e) => {
+        el.style.setProperty("--mouse-x", `${e.clientX}px`);
+        el.style.setProperty("--mouse-y", `${e.clientY}px`);
+      });
+
+      return el;
+    }
+
+    // ツールチップ座標更新用のグローバルリスナー
+    document.addEventListener("mousemove", (e) => {
+      const hovered = document.querySelector(".medal-badge:hover");
+      if (hovered) {
+        const rect = hovered.getBoundingClientRect();
+        const x = rect.left + rect.width / 2;
+        const y = rect.top - 10;
+        hovered.style.setProperty("top", `${y}px`);
+        hovered.style.setProperty("left", `${x}px`);
+      }
+    });
+
     function getRankSortValue(rawVal) {
       const s = (rawVal || "").trim().toLowerCase().replace(/\s+/g, "");
       if (!s || s === "--" || s === "-") return Number.POSITIVE_INFINITY;
@@ -361,14 +603,12 @@
 
       const topMatch = s.match(/^top(\d+)$/);
       if (topMatch) {
-        // top20 -> 20.5, top50 -> 50.5, top100 -> 100.5 のように数値の後ろに配置
         return Number(topMatch[1]) + 0.5;
       }
 
       return Number.POSITIVE_INFINITY;
     }
 
-    // 難易度文字列をソート用の数値に変換（数値がない場合はInfinity）
     function getDiffSortValue(rawVal) {
       const trimmed = (rawVal || "").toString().trim();
       if (!trimmed || trimmed === "--" || trimmed === "-") return Number.POSITIVE_INFINITY;
@@ -482,7 +722,6 @@
           valB = getRankSortValue(b.row[colIndex]);
         }
 
-        // 記録なし（Infinity）は昇順・降順に関わらず常に末尾へ回す
         const isInfA = !Number.isFinite(valA);
         const isInfB = !Number.isFinite(valB);
         if (isInfA && isInfB) return a.originalIndex - b.originalIndex;
@@ -628,7 +867,9 @@
             colIndex: colIdx,
             isChecked,
             totalPoints: 0,
-            memberRank: 1
+            memberRank: 1,
+            leftBadge: null,
+            rightBadge: null
           });
         }
 
@@ -652,6 +893,10 @@
             }
           });
           player.totalPoints = sum;
+
+          const badges = computePlayerBadges(player, dataRows);
+          player.leftBadge = badges.leftBadge;
+          player.rightBadge = badges.rightBadge;
         });
 
         const sortedPoints = [...targetPlayers]
@@ -732,6 +977,16 @@
         ptsSpan.className = "member-points";
         ptsSpan.textContent = `${player.totalPoints}pt`;
 
+        // スキン行（左バッヂ + スキン画像 + 右バッヂ）
+        const skinRow = document.createElement("div");
+        skinRow.className = "skin-row";
+
+        const leftSlot = document.createElement("div");
+        leftSlot.className = "badge-slot";
+        if (player.leftBadge) {
+          leftSlot.appendChild(createBadgeElement(player.leftBadge));
+        }
+
         const img = document.createElement("img");
         img.src = getSkinImageUrl(player.name);
         img.alt = player.name;
@@ -741,13 +996,23 @@
           this.src = "https://mc-heads.net/avatar/MHF_Steve/64";
         };
 
+        const rightSlot = document.createElement("div");
+        rightSlot.className = "badge-slot";
+        if (player.rightBadge) {
+          rightSlot.appendChild(createBadgeElement(player.rightBadge));
+        }
+
+        skinRow.appendChild(leftSlot);
+        skinRow.appendChild(img);
+        skinRow.appendChild(rightSlot);
+
         const nameSpan = document.createElement("span");
         nameSpan.className = "player-name";
         nameSpan.textContent = player.name;
 
         wrapper.appendChild(rankSpan);
         wrapper.appendChild(ptsSpan);
-        wrapper.appendChild(img);
+        wrapper.appendChild(skinRow);
         wrapper.appendChild(nameSpan);
         th.appendChild(wrapper);
         headerTr.appendChild(th);
@@ -775,19 +1040,16 @@
         const diffs = diffMap.get(courseName) || { wr: "", top10: "" };
         const videos = videoMap.get(courseName) || { wr: "", top10: "" };
 
-        // 1列目: WR難易度（赤背景）
         const diffWrTd = document.createElement("td");
         diffWrTd.className = "col-diff-wr";
         diffWrTd.textContent = diffs.wr || "--";
         tr.appendChild(diffWrTd);
 
-        // 2列目: Top10難易度（青背景）
         const diffTop10Td = document.createElement("td");
         diffTop10Td.className = "col-diff-top10";
         diffTop10Td.textContent = diffs.top10 || "--";
         tr.appendChild(diffTop10Td);
 
-        // 3列目: コース名（リンク）
         const courseTd = document.createElement("td");
         courseTd.className = "col-course";
         const link = document.createElement("a");
@@ -800,7 +1062,6 @@
         courseTd.appendChild(link);
         tr.appendChild(courseTd);
 
-        // 4列目: WR動画アイコン
         const vidWrTd = document.createElement("td");
         vidWrTd.className = "col-vid-wr";
         if (videos.wr && videos.wr.startsWith("http")) {
@@ -810,7 +1071,6 @@
         }
         tr.appendChild(vidWrTd);
 
-        // 5列目: Top10動画アイコン
         const vidTop10Td = document.createElement("td");
         vidTop10Td.className = "col-vid-top10";
         if (videos.top10 && videos.top10.startsWith("http")) {
@@ -820,7 +1080,6 @@
         }
         tr.appendChild(vidTop10Td);
 
-        // 6列目以降: 各プレイヤーの順位
         players.forEach(player => {
           const td = document.createElement("td");
           const val = ((row[player.colIndex] || "").trim()) || "--";
