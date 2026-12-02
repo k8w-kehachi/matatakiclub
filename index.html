@@ -15,12 +15,57 @@
     }
     h1 {
       font-size: 1.4rem;
-      margin-bottom: 16px;
+      margin-bottom: 12px;
     }
+
+    /* 並べ替えコントロールバー */
+    .sort-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+      padding: 10px 12px;
+      background: #1b1b1b;
+      border: 1px solid #2e2e2e;
+      border-radius: 8px;
+    }
+    .sort-label {
+      font-size: 0.85rem;
+      color: #a1a1aa;
+      margin-right: 4px;
+      font-weight: bold;
+    }
+    .sort-btn {
+      background: #282828;
+      color: #e0e0e0;
+      border: 1px solid #3f3f46;
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 0.82rem;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+    .sort-btn:hover {
+      background: #343434;
+      border-color: #60a5fa;
+    }
+    .sort-btn.active {
+      background: #1d4ed8;
+      border-color: #60a5fa;
+      color: #ffffff;
+      font-weight: bold;
+    }
+    .sort-btn.reset-btn {
+      margin-left: auto;
+      background: #222;
+      color: #cbd5e1;
+    }
+
     /* 縦・横スクロールに対応し、stickyヘッダーを有効にするコンテナ */
     .table-container {
       overflow: auto;
-      max-height: 82vh;
+      max-height: 78vh;
       background: #1e1e1e;
       border-radius: 8px;
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
@@ -229,6 +274,7 @@
 <body>
 
   <h1>Player Results</h1>
+  <div class="sort-bar" id="sort-bar" style="display: none;"></div>
   <div class="table-container" id="app">
     <div class="loading">データを読み込み中...</div>
   </div>
@@ -256,6 +302,17 @@
       "1st", "2nd", "3rd", "4th", "5th",
       "6th", "7th", "8th", "9th", "10th"
     ]);
+
+    // ソート状態管理用
+    let appState = {
+      players: [],
+      courseItems: [],
+      courseColIndex: 0,
+      videoMap: new Map(),
+      diffMap: new Map(),
+      sortKey: "default", // "default" | "diff_wr" | "diff_top10" | "player:<index>"
+      sortDir: "asc"      // "asc" | "desc"
+    };
 
     function getSkinImageUrl(playerName) {
       return `https://mc-heads.net/avatar/${encodeURIComponent(playerName)}/64`;
@@ -290,6 +347,33 @@
         return ordinalMatch[1];
       }
       return s;
+    }
+
+    // 順位文字列をソート用の数値に変換（小さいほど上位、記録なしはInfinity）
+    function getRankSortValue(rawVal) {
+      const s = (rawVal || "").trim().toLowerCase().replace(/\s+/g, "");
+      if (!s || s === "--" || s === "-") return Number.POSITIVE_INFINITY;
+
+      const ordinalMatch = s.match(/^(\d+)(?:st|nd|rd|th|位)?$/);
+      if (ordinalMatch) {
+        return Number(ordinalMatch[1]);
+      }
+
+      const topMatch = s.match(/^top(\d+)$/);
+      if (topMatch) {
+        // top20 -> 20.5, top50 -> 50.5, top100 -> 100.5 のように数値の後ろに配置
+        return Number(topMatch[1]) + 0.5;
+      }
+
+      return Number.POSITIVE_INFINITY;
+    }
+
+    // 難易度文字列をソート用の数値に変換（数値がない場合はInfinity）
+    function getDiffSortValue(rawVal) {
+      const trimmed = (rawVal || "").toString().trim();
+      if (!trimmed || trimmed === "--" || trimmed === "-") return Number.POSITIVE_INFINITY;
+      const num = parseFloat(trimmed);
+      return Number.isNaN(num) ? Number.POSITIVE_INFINITY : num;
     }
 
     function buildPointMap(pointsCsvText) {
@@ -368,6 +452,111 @@
       });
 
       return diffMap;
+    }
+
+    function getSortedCourseItems() {
+      const { courseItems, sortKey, sortDir, diffMap } = appState;
+      if (sortKey === "default") {
+        return [...courseItems].sort((a, b) => a.originalIndex - b.originalIndex);
+      }
+
+      const dirMultiplier = sortDir === "asc" ? 1 : -1;
+
+      return [...courseItems].sort((a, b) => {
+        let valA = Number.POSITIVE_INFINITY;
+        let valB = Number.POSITIVE_INFINITY;
+
+        if (sortKey === "diff_wr") {
+          const diffA = diffMap.get(a.courseName) || { wr: "" };
+          const diffB = diffMap.get(b.courseName) || { wr: "" };
+          valA = getDiffSortValue(diffA.wr);
+          valB = getDiffSortValue(diffB.wr);
+        } else if (sortKey === "diff_top10") {
+          const diffA = diffMap.get(a.courseName) || { top10: "" };
+          const diffB = diffMap.get(b.courseName) || { top10: "" };
+          valA = getDiffSortValue(diffA.top10);
+          valB = getDiffSortValue(diffB.top10);
+        } else if (sortKey.startsWith("player:")) {
+          const colIndex = Number(sortKey.split(":")[1]);
+          valA = getRankSortValue(a.row[colIndex]);
+          valB = getRankSortValue(b.row[colIndex]);
+        }
+
+        // 記録なし（Infinity）は昇順・降順に関わらず常に末尾へ回す
+        const isInfA = !Number.isFinite(valA);
+        const isInfB = !Number.isFinite(valB);
+        if (isInfA && isInfB) return a.originalIndex - b.originalIndex;
+        if (isInfA) return 1;
+        if (isInfB) return -1;
+
+        if (valA !== valB) {
+          return (valA - valB) * dirMultiplier;
+        }
+        return a.originalIndex - b.originalIndex;
+      });
+    }
+
+    function handleSortClick(key) {
+      if (key === "default") {
+        appState.sortKey = "default";
+        appState.sortDir = "asc";
+      } else if (appState.sortKey === key) {
+        appState.sortDir = appState.sortDir === "asc" ? "desc" : "asc";
+      } else {
+        appState.sortKey = key;
+        appState.sortDir = "asc";
+      }
+
+      renderSortBar();
+      renderTableBody();
+    }
+
+    function renderSortBar() {
+      const bar = document.getElementById("sort-bar");
+      bar.style.display = "flex";
+      bar.innerHTML = "";
+
+      const label = document.createElement("span");
+      label.className = "sort-label";
+      label.textContent = "並べ替え:";
+      bar.appendChild(label);
+
+      const options = [
+        { key: "diff_wr", label: "WR Diff" },
+        { key: "diff_top10", label: "Top10 Diff" },
+        ...appState.players.map(p => ({
+          key: `player:${p.colIndex}`,
+          label: p.name
+        }))
+      ];
+
+      options.forEach(opt => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "sort-btn";
+
+        const isActive = appState.sortKey === opt.key;
+        if (isActive) {
+          btn.classList.add("active");
+          const arrow = appState.sortDir === "asc" ? "▲" : "▼";
+          btn.textContent = `${opt.label} ${arrow}`;
+        } else {
+          btn.textContent = opt.label;
+        }
+
+        btn.addEventListener("click", () => handleSortClick(opt.key));
+        bar.appendChild(btn);
+      });
+
+      const resetBtn = document.createElement("button");
+      resetBtn.type = "button";
+      resetBtn.className = "sort-btn reset-btn";
+      if (appState.sortKey === "default") {
+        resetBtn.classList.add("active");
+      }
+      resetBtn.textContent = "元の並び順";
+      resetBtn.addEventListener("click", () => handleSortClick("default"));
+      bar.appendChild(resetBtn);
     }
 
     async function init() {
@@ -473,18 +662,32 @@
           player.memberRank = sortedPoints.indexOf(player.totalPoints) + 1;
         });
 
-        renderTable(targetPlayers, dataRows, courseColIndex, videoMap, diffMap, container);
+        const courseItems = dataRows.map((row, idx) => ({
+          courseName: (row[courseColIndex] || "").trim(),
+          row,
+          originalIndex: idx
+        }));
+
+        appState.players = targetPlayers;
+        appState.courseItems = courseItems;
+        appState.courseColIndex = courseColIndex;
+        appState.videoMap = videoMap;
+        appState.diffMap = diffMap;
+
+        renderSortBar();
+        renderTableSkeleton(container);
+        renderTableBody();
       } catch (err) {
         container.innerHTML = `<div class="loading">エラー: ${err.message}</div>`;
       }
     }
 
-    function renderTable(players, dataRows, courseColIndex, videoMap, diffMap, container) {
+    function renderTableSkeleton(container) {
       const table = document.createElement("table");
       const thead = document.createElement("thead");
       const tbody = document.createElement("tbody");
+      tbody.id = "results-tbody";
 
-      // --- ヘッダー行 ---
       const headerTr = document.createElement("tr");
 
       const diffWrTh = document.createElement("th");
@@ -512,7 +715,7 @@
       vidTop10Th.innerHTML = "Top10<br>動画";
       headerTr.appendChild(vidTop10Th);
 
-      players.forEach(player => {
+      appState.players.forEach(player => {
         const th = document.createElement("th");
 
         const wrapper = document.createElement("div");
@@ -549,11 +752,24 @@
         th.appendChild(wrapper);
         headerTr.appendChild(th);
       });
-      thead.appendChild(headerTr);
 
-      // --- データ行 ---
-      dataRows.forEach(row => {
-        const courseName = (row[courseColIndex] || "").trim();
+      thead.appendChild(headerTr);
+      table.appendChild(thead);
+      table.appendChild(tbody);
+      container.innerHTML = "";
+      container.appendChild(table);
+    }
+
+    function renderTableBody() {
+      const tbody = document.getElementById("results-tbody");
+      if (!tbody) return;
+
+      const sortedItems = getSortedCourseItems();
+      const { players, videoMap, diffMap } = appState;
+      const fragment = document.createDocumentFragment();
+
+      sortedItems.forEach(item => {
+        const { courseName, row } = item;
         const tr = document.createElement("tr");
 
         const diffs = diffMap.get(courseName) || { wr: "", top10: "" };
@@ -618,13 +834,11 @@
           tr.appendChild(td);
         });
 
-        tbody.appendChild(tr);
+        fragment.appendChild(tr);
       });
 
-      table.appendChild(thead);
-      table.appendChild(tbody);
-      container.innerHTML = "";
-      container.appendChild(table);
+      tbody.innerHTML = "";
+      tbody.appendChild(fragment);
     }
 
     init();
