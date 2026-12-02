@@ -44,7 +44,7 @@
     }
 
     /* --- 左側固定列のレイアウトと位置調整 --- */
-    /* 1列目: WR難易度 (幅 54px) */
+    /* 1列目: WR難易度（赤背景） */
     th.col-diff-wr, td.col-diff-wr {
       position: sticky;
       left: 0;
@@ -54,9 +54,10 @@
       padding: 10px 4px;
       z-index: 2;
       font-weight: bold;
-      background-color: #1a1a1a;
+      background-color: #7f1d1d;
+      color: #fee2e2;
     }
-    /* 2列目: Top10難易度 (幅 54px / left: 54px) */
+    /* 2列目: Top10難易度（青背景） */
     th.col-diff-top10, td.col-diff-top10 {
       position: sticky;
       left: 54px;
@@ -66,10 +67,11 @@
       padding: 10px 4px;
       z-index: 2;
       font-weight: bold;
-      background-color: #1a1a1a;
+      background-color: #1e3a8a;
+      color: #dbeafe;
       border-right: 2px solid #3a3a3a;
     }
-    /* 3列目: コース名 (幅 170px / left: 108px) */
+    /* 3列目: コース名 */
     th.col-course, td.col-course {
       position: sticky;
       left: 108px;
@@ -83,7 +85,7 @@
       text-align: left;
       z-index: 2;
     }
-    /* 4列目: WR動画 (幅 44px / left: 278px) */
+    /* 4列目: WR動画 */
     th.col-vid-wr, td.col-vid-wr {
       position: sticky;
       left: 278px;
@@ -94,7 +96,7 @@
       background-color: #222222;
       z-index: 2;
     }
-    /* 5列目: Top10動画 (幅 44px / left: 322px) */
+    /* 5列目: Top10動画 */
     th.col-vid-top10, td.col-vid-top10 {
       position: sticky;
       left: 322px;
@@ -115,6 +117,7 @@
     thead th.col-vid-top10 {
       z-index: 3;
       background-color: #252525;
+      color: #e0e0e0;
       vertical-align: middle;
       font-size: 0.78rem;
       line-height: 1.25;
@@ -260,26 +263,6 @@
       return "";
     }
 
-    // 難易度 0(黒) 〜 10(赤) のグラデーション背景色を返す
-    function getDifficultyStyle(rawVal) {
-      const trimmed = (rawVal || "").toString().trim();
-      if (!trimmed) return "";
-
-      const num = parseFloat(trimmed);
-      if (Number.isNaN(num)) return "";
-
-      // 0〜10の範囲にクランプして割合(0.0〜1.0)を算出
-      const ratio = Math.max(0, Math.min(10, num)) / 10;
-
-      // 0: rgb(0, 0, 0) -> 10: rgb(220, 38, 38)
-      const r = Math.round(220 * ratio);
-      const g = Math.round(38 * ratio);
-      const b = Math.round(38 * ratio);
-
-      return `background-color: rgb(${r}, ${g}, ${b}); color: #ffffff;`;
-    }
-
-    // YouTube再生アイコン要素を生成
     function createYoutubeButton(url, titleText) {
       const link = document.createElement("a");
       link.href = url;
@@ -326,7 +309,6 @@
       return pointMap;
     }
 
-    // 動画リンクCSVをパースして { "コース名": { wr: "...", top10: "..." } } のMapを作る
     function buildVideoMap(videosCsvText) {
       const parsed = Papa.parse(videosCsvText, {
         header: true,
@@ -354,7 +336,6 @@
       return videoMap;
     }
 
-    // 難易度CSVをパースして { "コース名": { wr: "...", top10: "..." } } のMapを作る
     function buildDiffMap(diffCsvText) {
       const parsed = Papa.parse(diffCsvText, {
         header: true,
@@ -571,20 +552,16 @@
         const diffs = diffMap.get(courseName) || { wr: "", top10: "" };
         const videos = videoMap.get(courseName) || { wr: "", top10: "" };
 
-        // 1列目: WR難易度
+        // 1列目: WR難易度（赤背景）
         const diffWrTd = document.createElement("td");
         diffWrTd.className = "col-diff-wr";
         diffWrTd.textContent = diffs.wr || "--";
-        const wrStyle = getDifficultyStyle(diffs.wr);
-        if (wrStyle) diffWrTd.style.cssText = wrStyle;
         tr.appendChild(diffWrTd);
 
-        // 2列目: Top10難易度
+        // 2列目: Top10難易度（青背景）
         const diffTop10Td = document.createElement("td");
         diffTop10Td.className = "col-diff-top10";
         diffTop10Td.textContent = diffs.top10 || "--";
-        const top10Style = getDifficultyStyle(diffs.top10);
-        if (top10Style) diffTop10Td.style.cssText = top10Style;
         tr.appendChild(diffTop10Td);
 
         // 3列目: コース名（リンク）
