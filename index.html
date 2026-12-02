@@ -26,14 +26,15 @@
     table {
       border-collapse: collapse;
       width: 100%;
-      min-width: 500px;
+      min-width: 650px;
       text-align: center;
     }
     th, td {
-      padding: 12px 16px;
+      padding: 10px 14px;
       border-bottom: 1px solid #333;
       border-right: 1px solid #2a2a2a;
       white-space: nowrap;
+      box-sizing: border-box;
     }
     thead th {
       background-color: #252525;
@@ -41,46 +42,127 @@
       border-bottom: 2px solid #444;
       vertical-align: bottom;
     }
-    /* 1列目（1〜10位ランクイン人数）を固定 */
-    th:nth-child(1), td:nth-child(1) {
+
+    /* --- 左側固定列のレイアウトと位置調整 --- */
+    /* 1列目: WR難易度 (幅 54px) */
+    th.col-diff-wr, td.col-diff-wr {
       position: sticky;
       left: 0;
-      background-color: #202020;
-      font-weight: bold;
-      text-align: center;
+      width: 54px;
+      min-width: 54px;
+      max-width: 54px;
+      padding: 10px 4px;
       z-index: 2;
-      width: 64px;
-      min-width: 64px;
-      box-sizing: border-box;
-      color: #a3e635;
+      font-weight: bold;
+      background-color: #1a1a1a;
     }
-    /* 2列目（コース名）を固定 */
-    th:nth-child(2), td:nth-child(2) {
+    /* 2列目: Top10難易度 (幅 54px / left: 54px) */
+    th.col-diff-top10, td.col-diff-top10 {
       position: sticky;
-      left: 64px;
+      left: 54px;
+      width: 54px;
+      min-width: 54px;
+      max-width: 54px;
+      padding: 10px 4px;
+      z-index: 2;
+      font-weight: bold;
+      background-color: #1a1a1a;
+      border-right: 2px solid #3a3a3a;
+    }
+    /* 3列目: コース名 (幅 170px / left: 108px) */
+    th.col-course, td.col-course {
+      position: sticky;
+      left: 108px;
+      width: 170px;
+      min-width: 170px;
+      max-width: 170px;
+      overflow: hidden;
+      text-overflow: ellipsis;
       background-color: #252525;
       font-weight: bold;
       text-align: left;
       z-index: 2;
+    }
+    /* 4列目: WR動画 (幅 44px / left: 278px) */
+    th.col-vid-wr, td.col-vid-wr {
+      position: sticky;
+      left: 278px;
+      width: 44px;
+      min-width: 44px;
+      max-width: 44px;
+      padding: 8px 4px;
+      background-color: #222222;
+      z-index: 2;
+    }
+    /* 5列目: Top10動画 (幅 44px / left: 322px) */
+    th.col-vid-top10, td.col-vid-top10 {
+      position: sticky;
+      left: 322px;
+      width: 44px;
+      min-width: 44px;
+      max-width: 44px;
+      padding: 8px 4px;
+      background-color: #222222;
+      z-index: 2;
       border-right: 2px solid #444;
     }
-    thead th:nth-child(1),
-    thead th:nth-child(2) {
+
+    /* ヘッダー行の固定列は重なり順を最前面に */
+    thead th.col-diff-wr,
+    thead th.col-diff-top10,
+    thead th.col-course,
+    thead th.col-vid-wr,
+    thead th.col-vid-top10 {
       z-index: 3;
-      color: #e0e0e0;
+      background-color: #252525;
       vertical-align: middle;
+      font-size: 0.78rem;
+      line-height: 1.25;
+    }
+    thead th.col-course {
+      font-size: 0.9rem;
     }
 
-    /* コース名リンクのスタイル */
+    /* コース名リンク */
     .course-link {
       color: #e0e0e0;
       text-decoration: none;
-      display: inline-block;
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
       transition: color 0.15s ease;
     }
     .course-link:hover {
       color: #60a5fa;
       text-decoration: underline;
+    }
+
+    /* YouTube風アイコンリンク */
+    .yt-link {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 20px;
+      border-radius: 5px;
+      background-color: #ff0000;
+      color: #ffffff;
+      text-decoration: none;
+      transition: transform 0.12s ease, background-color 0.12s ease;
+      vertical-align: middle;
+    }
+    .yt-link:hover {
+      background-color: #cc0000;
+      transform: scale(1.1);
+    }
+    .yt-link svg {
+      width: 12px;
+      height: 12px;
+      fill: currentColor;
+    }
+    .no-video {
+      color: #555;
+      font-size: 0.8rem;
     }
 
     /* プレイヤーヘッダー内の縦並び（順位 → ポイント → スキン → 名前） */
@@ -142,13 +224,19 @@
   </div>
 
   <script>
-    // 1. 戦績スプレッドシートの公開CSV URL
+    // 1. 戦績スプレッドシート
     const RESULTS_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSZcUp7yh9oCsq6_lZNC9W5TiFiXax31s8rAfWVEAjZeg_fPHNwB3Q8Y2RYqlnqmX0R8kKnv2TLSNXV/pub?gid=1287213710&single=true&output=csv";
 
-    // 2. ポイント配点表スプレッドシートの公開CSV URL
+    // 2. ポイント配点表スプレッドシート
     const POINTS_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSZcUp7yh9oCsq6_lZNC9W5TiFiXax31s8rAfWVEAjZeg_fPHNwB3Q8Y2RYqlnqmX0R8kKnv2TLSNXV/pub?gid=1265643872&single=true&output=csv";
 
-    // 3. コースリンクのベースURL
+    // 3. 動画リンクスプレッドシート (course, wr_video, top10_video)
+    const VIDEOS_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSZcUp7yh9oCsq6_lZNC9W5TiFiXax31s8rAfWVEAjZeg_fPHNwB3Q8Y2RYqlnqmX0R8kKnv2TLSNXV/pub?gid=2038896091&single=true&output=csv";
+
+    // 4. 難易度スプレッドシート (course, WRdiff, TOP10diff)
+    const DIFF_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSZcUp7yh9oCsq6_lZNC9W5TiFiXax31s8rAfWVEAjZeg_fPHNwB3Q8Y2RYqlnqmX0R8kKnv2TLSNXV/pub?gid=233482996&single=true&output=csv";
+
+    // 5. コースリンクのベースURL
     const COURSE_LINK_BASE = "https://www.mchel.net/info#athletic-1.12.2:ranking:";
 
     const COURSE_HEADER = "course";
@@ -170,6 +258,37 @@
       if (normalized === "3rd") return "rank-3";
       if (TOP10_SET.has(normalized)) return "rank-4to10";
       return "";
+    }
+
+    // 難易度 0(黒) 〜 10(赤) のグラデーション背景色を返す
+    function getDifficultyStyle(rawVal) {
+      const trimmed = (rawVal || "").toString().trim();
+      if (!trimmed) return "";
+
+      const num = parseFloat(trimmed);
+      if (Number.isNaN(num)) return "";
+
+      // 0〜10の範囲にクランプして割合(0.0〜1.0)を算出
+      const ratio = Math.max(0, Math.min(10, num)) / 10;
+
+      // 0: rgb(0, 0, 0) -> 10: rgb(220, 38, 38)
+      const r = Math.round(220 * ratio);
+      const g = Math.round(38 * ratio);
+      const b = Math.round(38 * ratio);
+
+      return `background-color: rgb(${r}, ${g}, ${b}); color: #ffffff;`;
+    }
+
+    // YouTube再生アイコン要素を生成
+    function createYoutubeButton(url, titleText) {
+      const link = document.createElement("a");
+      link.href = url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.className = "yt-link";
+      link.title = titleText;
+      link.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>`;
+      return link;
     }
 
     function normalizeRankKey(rawVal) {
@@ -207,23 +326,87 @@
       return pointMap;
     }
 
+    // 動画リンクCSVをパースして { "コース名": { wr: "...", top10: "..." } } のMapを作る
+    function buildVideoMap(videosCsvText) {
+      const parsed = Papa.parse(videosCsvText, {
+        header: true,
+        skipEmptyLines: true
+      });
+
+      const videoMap = new Map();
+      const fields = parsed.meta.fields || [];
+      const courseCol = fields.find(f => f.trim().toLowerCase() === "course") || fields[0];
+      const wrCol = fields.find(f => f.trim().toLowerCase() === "wr_video") || fields[1];
+      const top10Col = fields.find(f => f.trim().toLowerCase() === "top10_video") || fields[2];
+
+      if (!courseCol) return videoMap;
+
+      parsed.data.forEach(row => {
+        const course = (row[courseCol] || "").trim();
+        if (!course) return;
+
+        videoMap.set(course, {
+          wr: wrCol ? (row[wrCol] || "").trim() : "",
+          top10: top10Col ? (row[top10Col] || "").trim() : ""
+        });
+      });
+
+      return videoMap;
+    }
+
+    // 難易度CSVをパースして { "コース名": { wr: "...", top10: "..." } } のMapを作る
+    function buildDiffMap(diffCsvText) {
+      const parsed = Papa.parse(diffCsvText, {
+        header: true,
+        skipEmptyLines: true
+      });
+
+      const diffMap = new Map();
+      const fields = parsed.meta.fields || [];
+      const courseCol = fields.find(f => f.trim().toLowerCase() === "course") || fields[0];
+      const wrCol = fields.find(f => f.trim().toLowerCase() === "wrdiff") || fields[1];
+      const top10Col = fields.find(f => f.trim().toLowerCase() === "top10diff") || fields[2];
+
+      if (!courseCol) return diffMap;
+
+      parsed.data.forEach(row => {
+        const course = (row[courseCol] || "").trim();
+        if (!course) return;
+
+        diffMap.set(course, {
+          wr: wrCol ? (row[wrCol] || "").trim() : "",
+          top10: top10Col ? (row[top10Col] || "").trim() : ""
+        });
+      });
+
+      return diffMap;
+    }
+
     async function init() {
       const container = document.getElementById("app");
       try {
-        const [resultsRes, pointsRes] = await Promise.all([
+        const [resultsRes, pointsRes, videosRes, diffRes] = await Promise.all([
           fetch(RESULTS_CSV_URL),
-          fetch(POINTS_CSV_URL)
+          fetch(POINTS_CSV_URL),
+          fetch(VIDEOS_CSV_URL),
+          fetch(DIFF_CSV_URL)
         ]);
 
         if (!resultsRes.ok) throw new Error("戦績CSVの取得に失敗しました");
         if (!pointsRes.ok) throw new Error("配点表CSVの取得に失敗しました");
+        if (!videosRes.ok) throw new Error("動画リンクCSVの取得に失敗しました");
+        if (!diffRes.ok) throw new Error("難易度CSVの取得に失敗しました");
 
-        const [resultsCsvText, pointsCsvText] = await Promise.all([
+        const [resultsCsvText, pointsCsvText, videosCsvText, diffCsvText] = await Promise.all([
           resultsRes.text(),
-          pointsRes.text()
+          pointsRes.text(),
+          videosRes.text(),
+          diffRes.text()
         ]);
 
         const pointMap = buildPointMap(pointsCsvText);
+        const videoMap = buildVideoMap(videosCsvText);
+        const diffMap = buildDiffMap(diffCsvText);
 
         const parsed = Papa.parse(resultsCsvText, {
           header: false,
@@ -302,13 +485,13 @@
           player.memberRank = sortedPoints.indexOf(player.totalPoints) + 1;
         });
 
-        renderTable(targetPlayers, dataRows, courseColIndex, container);
+        renderTable(targetPlayers, dataRows, courseColIndex, videoMap, diffMap, container);
       } catch (err) {
         container.innerHTML = `<div class="loading">エラー: ${err.message}</div>`;
       }
     }
 
-    function renderTable(players, dataRows, courseColIndex, container) {
+    function renderTable(players, dataRows, courseColIndex, videoMap, diffMap, container) {
       const table = document.createElement("table");
       const thead = document.createElement("thead");
       const tbody = document.createElement("tbody");
@@ -316,13 +499,30 @@
       // --- ヘッダー行 ---
       const headerTr = document.createElement("tr");
 
-      const countTh = document.createElement("th");
-      countTh.textContent = "Top 10";
-      headerTr.appendChild(countTh);
+      const diffWrTh = document.createElement("th");
+      diffWrTh.className = "col-diff-wr";
+      diffWrTh.innerHTML = "WR<br>Diff";
+      headerTr.appendChild(diffWrTh);
+
+      const diffTop10Th = document.createElement("th");
+      diffTop10Th.className = "col-diff-top10";
+      diffTop10Th.innerHTML = "Top10<br>Diff";
+      headerTr.appendChild(diffTop10Th);
 
       const cornerTh = document.createElement("th");
+      cornerTh.className = "col-course";
       cornerTh.textContent = COURSE_HEADER;
       headerTr.appendChild(cornerTh);
+
+      const vidWrTh = document.createElement("th");
+      vidWrTh.className = "col-vid-wr";
+      vidWrTh.innerHTML = "WR<br>動画";
+      headerTr.appendChild(vidWrTh);
+
+      const vidTop10Th = document.createElement("th");
+      vidTop10Th.className = "col-vid-top10";
+      vidTop10Th.innerHTML = "Top10<br>動画";
+      headerTr.appendChild(vidTop10Th);
 
       players.forEach(player => {
         const th = document.createElement("th");
@@ -368,29 +568,59 @@
         const courseName = (row[courseColIndex] || "").trim();
         const tr = document.createElement("tr");
 
-        let top10Count = 0;
-        players.forEach(player => {
-          const val = ((row[player.colIndex] || "").trim()).toLowerCase();
-          if (TOP10_SET.has(val)) {
-            top10Count++;
-          }
-        });
+        const diffs = diffMap.get(courseName) || { wr: "", top10: "" };
+        const videos = videoMap.get(courseName) || { wr: "", top10: "" };
 
-        const countTd = document.createElement("td");
-        countTd.textContent = top10Count;
-        tr.appendChild(countTd);
+        // 1列目: WR難易度
+        const diffWrTd = document.createElement("td");
+        diffWrTd.className = "col-diff-wr";
+        diffWrTd.textContent = diffs.wr || "--";
+        const wrStyle = getDifficultyStyle(diffs.wr);
+        if (wrStyle) diffWrTd.style.cssText = wrStyle;
+        tr.appendChild(diffWrTd);
 
-        // コース名（リンク化）
+        // 2列目: Top10難易度
+        const diffTop10Td = document.createElement("td");
+        diffTop10Td.className = "col-diff-top10";
+        diffTop10Td.textContent = diffs.top10 || "--";
+        const top10Style = getDifficultyStyle(diffs.top10);
+        if (top10Style) diffTop10Td.style.cssText = top10Style;
+        tr.appendChild(diffTop10Td);
+
+        // 3列目: コース名（リンク）
         const courseTd = document.createElement("td");
+        courseTd.className = "col-course";
         const link = document.createElement("a");
         link.href = `${COURSE_LINK_BASE}${encodeURIComponent(courseName)}`;
         link.textContent = courseName;
+        link.title = courseName;
         link.className = "course-link";
         link.target = "_blank";
         link.rel = "noopener noreferrer";
         courseTd.appendChild(link);
         tr.appendChild(courseTd);
 
+        // 4列目: WR動画アイコン
+        const vidWrTd = document.createElement("td");
+        vidWrTd.className = "col-vid-wr";
+        if (videos.wr && videos.wr.startsWith("http")) {
+          vidWrTd.appendChild(createYoutubeButton(videos.wr, `${courseName} - WR動画`));
+        } else {
+          vidWrTd.innerHTML = `<span class="no-video">--</span>`;
+        }
+        tr.appendChild(vidWrTd);
+
+        // 5列目: Top10動画アイコン
+        const vidTop10Td = document.createElement("td");
+        vidTop10Td.className = "col-vid-top10";
+        if (videos.top10 && videos.top10.startsWith("http")) {
+          vidTop10Td.appendChild(createYoutubeButton(videos.top10, `${courseName} - Top10動画`));
+        } else {
+          vidTop10Td.innerHTML = `<span class="no-video">--</span>`;
+        }
+        tr.appendChild(vidTop10Td);
+
+        // 6列目以降: 各プレイヤーの順位
         players.forEach(player => {
           const td = document.createElement("td");
           const val = ((row[player.colIndex] || "").trim()) || "--";
