@@ -161,7 +161,6 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 8px;
     }
     .course-banner-img {
       width: 100%;
@@ -169,33 +168,6 @@
       object-fit: cover;
       border-radius: 6px;
       display: block;
-    }
-    .course-media-controls {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      width: 100%;
-      gap: 8px;
-      flex-wrap: wrap;
-      font-size: 0.8rem;
-      color: #a1a1aa;
-    }
-    .upload-label-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      background: #282828;
-      color: #e4e4e7;
-      border: 1px solid #3f3f46;
-      border-radius: 6px;
-      padding: 5px 10px;
-      font-size: 0.78rem;
-      font-weight: bold;
-      cursor: pointer;
-    }
-    .upload-label-btn:hover {
-      background: #343434;
-      border-color: #60a5fa;
     }
 
     .ranking-list {
@@ -495,8 +467,13 @@
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       font-size: 0.92rem;
       letter-spacing: 0.04em;
-      color: #fde047;
       white-space: nowrap;
+    }
+    .hit-num {
+      color: #fde047;
+    }
+    .miss-dot {
+      color: #71717a;
     }
     .jump-course-btn {
       background: #1e3a8a;
@@ -569,12 +546,9 @@
 
     const CIRCLED_NUMS = ["①", "②", "③", "④", "⑤", "⑥", "⑦", "⑧", "⑨", "⑩"];
 
-    // ブラウザ上で一時添付されたコース画像を保持 (courseName -> dataURL)
-    const uploadedCourseImages = new Map();
-
     let state = {
       records: [],           // { course, rank, rankNum, player, time, isNew }
-      courses: [],           // [{ name, entries: [...] }]
+      courses: [],           // [{ name, entries: [...], existingRanks: [...] }]
       playerStats: [],       // [{ name, count, rank, courseGroups: [...], bestCourse: {...} }]
       totalRecordsCount: 0,  // 全掲載データ総数
       currentMode: "course", // "course" | "count_ranking" | "player_search"
@@ -591,9 +565,6 @@
     }
 
     function getCourseImageCandidates(courseName) {
-      if (uploadedCourseImages.has(courseName)) {
-        return [uploadedCourseImages.get(courseName)];
-      }
       const enc = encodeURIComponent(courseName);
       return [
         `./images/${enc}.png`,
@@ -642,18 +613,28 @@
       return 0;
     }
 
-    // 順位ごとの個数を反映して ①①③③●●●●●● 形式で生成
-    function buildTop10PatternString(rankCountMap) {
-      let out = "";
-      for (let r = 1; r <= 10; r++) {
+    // 存在する順位（1〜10）のみを対象に、個数分の丸数字と灰色の●を生成
+    function renderTop10PatternElement(rankCountMap, existingRanks) {
+      const container = document.createElement("span");
+      container.className = "dots-pattern";
+
+      existingRanks.forEach(r => {
+        if (r < 1 || r > 10) return;
         const cnt = rankCountMap.get(r) || 0;
         if (cnt > 0) {
-          out += CIRCLED_NUMS[r - 1].repeat(cnt);
+          const hitSpan = document.createElement("span");
+          hitSpan.className = "hit-num";
+          hitSpan.textContent = CIRCLED_NUMS[r - 1].repeat(cnt);
+          container.appendChild(hitSpan);
         } else {
-          out += "●";
+          const missSpan = document.createElement("span");
+          missSpan.className = "miss-dot";
+          missSpan.textContent = "●";
+          container.appendChild(missSpan);
         }
-      }
-      return out;
+      });
+
+      return container;
     }
 
     async function init() {
@@ -694,7 +675,7 @@
           });
         });
 
-        // コースごとにグループ化
+        // コースごとにグループ化＆そのコースに存在する順位一覧を記録
         const courseMap = new Map();
         records.forEach(rec => {
           if (!courseMap.has(rec.course)) {
@@ -704,11 +685,23 @@
         });
 
         const courses = [];
+        const courseExistingRanksMap = new Map();
+
         courseMap.forEach((entries, name) => {
           const sortedEntries = [...entries].sort((a, b) => a.rankNum - b.rankNum);
+          const rankSetInCourse = new Set();
+          sortedEntries.forEach(e => {
+            if (e.rankNum >= 1 && e.rankNum <= 10) {
+              rankSetInCourse.add(e.rankNum);
+            }
+          });
+          const existingRanks = Array.from(rankSetInCourse).sort((a, b) => a - b);
+          courseExistingRanksMap.set(name, existingRanks);
+
           courses.push({
             name,
-            entries: sortedEntries
+            entries: sortedEntries,
+            existingRanks
           });
         });
 
@@ -744,11 +737,13 @@
               pts += calcRankPoints(e.rankNum);
             });
 
+            const existingRanks = courseExistingRanksMap.get(courseName) || [];
+
             const groupObj = {
               course: courseName,
               entries: sortedCEntries,
               rankCountMap,
-              pattern: buildTop10PatternString(rankCountMap),
+              existingRanks,
               points: pts
             };
             courseGroups.push(groupObj);
@@ -920,48 +915,25 @@
 
       rankingSection.appendChild(rHeader);
 
-      // アスレチック画像表示＆添付エリア
+      // アスレチック画像表示（./images/<コース名>.png 等が存在する場合のみ表示）
       const mediaBox = document.createElement("div");
       mediaBox.className = "course-media-box";
+      mediaBox.style.display = "none";
 
       const courseImg = document.createElement("img");
       courseImg.alt = `${currentCourse.name} の画像`;
       courseImg.className = "course-banner-img";
       mediaBox.appendChild(courseImg);
 
-      const mediaControls = document.createElement("div");
-      mediaControls.className = "course-media-controls";
-
-      const statusSpan = document.createElement("span");
-      statusSpan.textContent = `コース画像: ./images/${currentCourse.name}.png`;
-
-      const uploadLabel = document.createElement("label");
-      uploadLabel.className = "upload-label-btn";
-      uploadLabel.textContent = "画像を添付";
-
-      const fileInput = document.createElement("input");
-      fileInput.type = "file";
-      fileInput.accept = "image/*";
-      fileInput.style.display = "none";
-      fileInput.addEventListener("change", (e) => {
-        const file = e.target.files && e.target.files[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = (ev) => {
-          uploadedCourseImages.set(currentCourse.name, ev.target.result);
-          applyCourseImageWithFallback(courseImg, currentCourse.name, () => {});
-          statusSpan.textContent = `添付済み: ${file.name}`;
-        };
-        reader.readAsDataURL(file);
-      });
-
-      uploadLabel.appendChild(fileInput);
-      mediaControls.appendChild(statusSpan);
-      mediaControls.appendChild(uploadLabel);
-      mediaBox.appendChild(mediaControls);
-
-      applyCourseImageWithFallback(courseImg, currentCourse.name, () => {
-        statusSpan.textContent = `未設定（./images/${currentCourse.name}.png を配置するか、右から添付できます）`;
+      applyCourseImageWithFallback(
+        courseImg,
+        currentCourse.name,
+        () => {
+          mediaBox.style.display = "none";
+        }
+      );
+      courseImg.addEventListener("load", () => {
+        mediaBox.style.display = "flex";
       });
 
       rankingSection.appendChild(mediaBox);
@@ -1255,9 +1227,7 @@
         const cName = document.createElement("span");
         cName.textContent = group.course;
 
-        const patternSpan = document.createElement("span");
-        patternSpan.className = "dots-pattern";
-        patternSpan.textContent = group.pattern;
+        const patternEl = renderTop10PatternElement(group.rankCountMap, group.existingRanks);
 
         const jumpBtn = document.createElement("button");
         jumpBtn.type = "button";
@@ -1271,7 +1241,7 @@
 
         summary.appendChild(caret);
         summary.appendChild(cName);
-        summary.appendChild(patternSpan);
+        summary.appendChild(patternEl);
         summary.appendChild(jumpBtn);
 
         const body = document.createElement("div");
