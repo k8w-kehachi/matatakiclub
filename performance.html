@@ -590,7 +590,6 @@
       return `https://mc-heads.net/body/${encodeURIComponent(playerName)}/180`;
     }
 
-    // コース画像候補URLを返す（アップロード済みがあれば優先、なければ ./images/<courseName>.png）
     function getCourseImageCandidates(courseName) {
       if (uploadedCourseImages.has(courseName)) {
         return [uploadedCourseImages.get(courseName)];
@@ -604,7 +603,6 @@
       ];
     }
 
-    // 画像要素に候補URLを順番に試行し、どれも無ければ非表示にしてコールバックを呼ぶ
     function applyCourseImageWithFallback(imgEl, courseName, onAllFailed) {
       const candidates = getCourseImageCandidates(courseName);
       let idx = 0;
@@ -623,7 +621,6 @@
       tryNext();
     }
 
-    // コース名をMAX4文字（超える場合は4文字＋...）に整形
     function formatCourseButtonLabel(courseName) {
       const chars = Array.from(courseName);
       if (chars.length <= 4) {
@@ -645,11 +642,16 @@
       return 0;
     }
 
-    // ①●●④●⑥●●●⑩ 形式の文字列を生成
-    function buildTop10PatternString(achievedRankNumsSet) {
+    // 順位ごとの個数を反映して ①①③③●●●●●● 形式で生成
+    function buildTop10PatternString(rankCountMap) {
       let out = "";
       for (let r = 1; r <= 10; r++) {
-        out += achievedRankNumsSet.has(r) ? CIRCLED_NUMS[r - 1] : "●";
+        const cnt = rankCountMap.get(r) || 0;
+        if (cnt > 0) {
+          out += CIRCLED_NUMS[r - 1].repeat(cnt);
+        } else {
+          out += "●";
+        }
       }
       return out;
     }
@@ -721,7 +723,6 @@
 
         const playerStats = [];
         playerMap.forEach((entries, name) => {
-          // コースごとにまとめる（コース登場順を維持）
           const perCourseMap = new Map();
           entries.forEach(rec => {
             if (!perCourseMap.has(rec.course)) {
@@ -735,17 +736,19 @@
 
           perCourseMap.forEach((cEntries, courseName) => {
             const sortedCEntries = [...cEntries].sort((a, b) => a.rankNum - b.rankNum);
-            const rankSet = new Set(sortedCEntries.map(e => e.rankNum));
+            const rankCountMap = new Map();
             let pts = 0;
-            rankSet.forEach(rNum => {
-              pts += calcRankPoints(rNum);
+
+            sortedCEntries.forEach(e => {
+              rankCountMap.set(e.rankNum, (rankCountMap.get(e.rankNum) || 0) + 1);
+              pts += calcRankPoints(e.rankNum);
             });
 
             const groupObj = {
               course: courseName,
               entries: sortedCEntries,
-              rankSet,
-              pattern: buildTop10PatternString(rankSet),
+              rankCountMap,
+              pattern: buildTop10PatternString(rankCountMap),
               points: pts
             };
             courseGroups.push(groupObj);
@@ -760,7 +763,6 @@
             }
           });
 
-          // 得意なコース順（ポイント降順）に並べておくと成績一覧も自然に見やすい
           courseGroups.sort((a, b) => b.points - a.points || a.entries[0].rankNum - b.entries[0].rankNum);
 
           playerStats.push({
@@ -1168,7 +1170,6 @@
       closeBtn.addEventListener("click", closeProfileModal);
       card.appendChild(closeBtn);
 
-      // 上部: [得意なコース] と [全身スキン・名前・掲載数]
       const headerGrid = document.createElement("div");
       headerGrid.className = "profile-header-grid";
 
