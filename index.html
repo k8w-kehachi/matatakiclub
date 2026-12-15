@@ -18,6 +18,35 @@
       margin-bottom: 12px;
     }
 
+    /* サイト上部ページ切り替えナビ */
+    .page-nav {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .page-nav a {
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-size: 0.9rem;
+      font-weight: bold;
+      text-decoration: none;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+    .page-nav a.inactive {
+      background: #282828;
+      color: #e0e0e0;
+      border: 1px solid #3f3f46;
+    }
+    .page-nav a.inactive:hover {
+      background: #343434;
+      border-color: #60a5fa;
+    }
+    .page-nav a.active {
+      background: #1d4ed8;
+      color: #ffffff;
+      border: 1px solid #60a5fa;
+    }
+
     /* 並べ替えコントロールバー */
     .sort-bar {
       display: flex;
@@ -351,6 +380,13 @@
 <body>
 
   <h1>Matataki club point ranking</h1>
+
+  <!-- Performance TOP10 との切り替えナビ -->
+  <nav class="page-nav">
+    <a href="./index.html" class="active">Point Ranking</a>
+    <a href="./performance.html" class="inactive">Performance TOP10</a>
+  </nav>
+
   <div class="sort-bar" id="sort-bar" style="display: none;"></div>
   <div class="table-container" id="app">
     <div class="loading">データを読み込み中...</div>
