@@ -94,6 +94,7 @@
     /* 縦・横スクロールに対応し、stickyヘッダーを有効にするコンテナ */
     .table-container {
       overflow: auto;
+      -webkit-overflow-scrolling: touch;
       max-height: 78vh;
       background: #1e1e1e;
       border-radius: 8px;
@@ -124,7 +125,7 @@
       z-index: 3;
     }
 
-    /* --- 左側固定列のレイアウトと位置調整 --- */
+    /* --- 左側固定列のレイアウトと位置調整（PC画面） --- */
     th.col-diff-wr, td.col-diff-wr {
       position: sticky;
       left: 0;
@@ -199,6 +200,77 @@
     }
     thead th.col-course {
       font-size: 0.9rem;
+    }
+
+    /* --- スマホ画面（768px以下）用のレスポンシブ最適化 --- */
+    @media (max-width: 768px) {
+      body {
+        padding: 12px;
+      }
+      h1 {
+        font-size: 1.2rem;
+      }
+      .sort-bar {
+        padding: 8px 10px;
+        gap: 6px;
+      }
+      .sort-btn {
+        padding: 5px 8px;
+        font-size: 0.78rem;
+      }
+      .table-container {
+        max-height: 74vh;
+      }
+      th, td {
+        padding: 8px 10px;
+      }
+      /* スマホでは横幅を確保するため、コース名列のみ左端(left: 0)に固定し、他はスクロールさせる */
+      th.col-diff-wr, td.col-diff-wr,
+      th.col-diff-top10, td.col-diff-top10,
+      th.col-vid-wr, td.col-vid-wr,
+      th.col-vid-top10, td.col-vid-top10 {
+        position: static;
+        left: auto;
+        width: 44px;
+        min-width: 44px;
+        max-width: 44px;
+        z-index: 1;
+      }
+      thead th.col-diff-wr,
+      thead th.col-diff-top10,
+      thead th.col-vid-wr,
+      thead th.col-vid-top10 {
+        position: sticky;
+        top: 0;
+        z-index: 3;
+      }
+      th.col-course, td.col-course {
+        position: sticky;
+        left: 0;
+        width: 115px;
+        min-width: 115px;
+        max-width: 115px;
+        padding: 8px 8px;
+        font-size: 0.85rem;
+        border-right: 2px solid #444;
+        z-index: 2;
+      }
+      thead th.col-course {
+        z-index: 4;
+        font-size: 0.85rem;
+      }
+      .skin-img {
+        width: 40px;
+        height: 40px;
+      }
+      .badge-slot {
+        width: 34px;
+      }
+      .medal-badge {
+        min-width: 28px;
+        height: 24px;
+        font-size: 0.56rem;
+      }
     }
 
     /* コース名リンク */
