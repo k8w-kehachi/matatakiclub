@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Matataki club performance</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: #121212;
+      color: #e0e0e0;
+      margin: 0;
+      padding: 20px;
+      line-height: 1.5;
+    }
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+    }
+    h1 {
+      font-size: 1.4rem;
+      margin: 0 0 12px 0;
+    }
+
+    /* サイト切り替えナビゲーション */
+    .site-nav {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .nav-btn {
+      padding: 8px 14px;
+      background: #282828;
+      color: #e0e0e0;
+      text-decoration: none;
+      border-radius: 6px;
+      border: 1px solid #3f3f46;
+      font-weight: bold;
+      font-size: 0.9rem;
+      transition: background-color 0.15s ease;
+    }
+    .nav-btn:hover {
+      background: #343434;
+    }
+    .nav-btn.active {
+      background: #1d4ed8;
+      border-color: #60a5fa;
+      color: #ffffff;
+    }
+
+    /* 第1段落：レイアウト選択ボタン */
+    .section-box {
+      background: #1b1b1b;
+      border: 1px solid #2e2e2e;
+      border-radius: 8px;
+      padding: 14px;
+      margin-bottom: 16px;
+    }
+    .mode-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .mode-btn {
+      background: #282828;
+      color: #e0e0e0;
+      border: 1px solid #3f3f46;
+      border-radius: 6px;
+      padding: 8px 14px;
+      font-size: 0.9rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .mode-btn:hover {
+      background: #343434;
+      border-color: #60a5fa;
+    }
+    .mode-btn.active {
+      background: #1d4ed8;
+      border-color: #60a5fa;
+      color: #ffffff;
+    }
+
+    /* 第2段落：コース選択ボタン（4列ごと段落分け） */
+    .course-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+    @media (max-width: 680px) {
+      .course-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+    .course-btn {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #252525;
+      color: #e0e0e0;
+      border: 1px solid #3a3a3a;
+      border-radius: 6px;
+      padding: 8px 10px;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.15s ease;
+      overflow: hidden;
+    }
+    .course-btn:hover {
+      background: #303030;
+      border-color: #60a5fa;
+    }
+    .course-btn.active {
+      background: #1e3a8a;
+      border-color: #60a5fa;
+      color: #ffffff;
+    }
+    .course-icons {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      flex-shrink: 0;
+    }
+    .mini-skin {
+      width: 22px;
+      height: 22px;
+      image-rendering: pixelated;
+      border-radius: 3px;
+      background: #333;
+      display: block;
+    }
+    .fire-badge {
+      width: 22px;
+      height: 22px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      line-height: 1;
+    }
+    .empty-slot {
+      width: 22px;
+      height: 22px;
+      display: inline-block;
+    }
+    .course-btn-label {
+      font-size: 0.88rem;
+      font-weight: bold;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+
+    /* 第3段落：ランキング表示 */
+    .ranking-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #333;
+    }
+    .ranking-title {
+      font-size: 1.1rem;
+      font-weight: bold;
+      color: #f8fafc;
+    }
+    .ranking-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .rank-row {
+      display: grid;
+      grid-template-columns: 64px 1fr 120px 64px;
+      align-items: center;
+      background: #242424;
+      padding: 10px 14px;
+      border-radius: 6px;
+      border: 1px solid #333;
+      gap: 10px;
+    }
+    .rank-row.rank-top1 {
+      background: #423300;
+      border-color: #a16207;
+    }
+    .rank-row.rank-top2 {
+      background: #2f353b;
+      border-color: #64748b;
+    }
+    .rank-row.rank-top3 {
+      background: #432613;
+      border-color: #b45309;
+    }
+    .rank-num {
+      font-weight: bold;
+      font-size: 0.95rem;
+      color: #cbd5e1;
+    }
+    .rank-top1 .rank-num { color: #ffd700; }
+    .rank-top2 .rank-num { color: #f1f5f9; }
+    .rank-top3 .rank-num { color: #fdba74; }
+
+    .player-cell {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .row-skin {
+      width: 28px;
+      height: 28px;
+      image-rendering: pixelated;
+      border-radius: 4px;
+      background: #333;
+    }
+    .player-link {
+      color: #f8fafc;
+      font-weight: bold;
+      text-decoration: none;
+      cursor: pointer;
+      background: none;
+      border: none;
+      padding: 0;
+      font-size: 0.95rem;
+      text-align: left;
+    }
+    .player-link:hover {
+      color: #60a5fa;
+      text-decoration: underline;
+    }
+    .time-cell {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.92rem;
+      color: #e2e8f0;
+      text-align: right;
+    }
+    .new-cell {
+      text-align: center;
+    }
+    .new-badge {
+      display: inline-block;
+      background-color: #dc2626;
+      color: #ffffff;
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 4px;
+      letter-spacing: 0.03em;
+    }
+
+    /* データ掲載数ランキング & 検索ビュー */
+    .search-input {
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: 6px;
+      border: 1px solid #3f3f46;
+      background: #252525;
+      color: #ffffff;
+      font-size: 0.95rem;
+      margin-bottom: 12px;
+    }
+    .search-input:focus {
+      outline: none;
+      border-color: #60a5fa;
+    }
+    .count-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #242424;
+      padding: 10px 14px;
+      border-radius: 6px;
+      border: 1px solid #333;
+      margin-bottom: 6px;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+    .count-row:hover {
+      background: #2e2e2e;
+      border-color: #60a5fa;
+    }
+    .count-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .count-rank {
+      width: 48px;
+      font-weight: bold;
+      color: #a1a1aa;
+    }
+    .count-value {
+      font-weight: bold;
+      color: #93c5fd;
+      font-size: 0.92rem;
+    }
+
+    /* 個人ページ */
+    .profile-back-btn {
+      background: #282828;
+      color: #e0e0e0;
+      border: 1px solid #3f3f46;
+      border-radius: 6px;
+      padding: 6px 12px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      margin-bottom: 14px;
+    }
+    .profile-back-btn:hover {
+      background: #343434;
+    }
+    .profile-header {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      padding: 16px;
+      background: #242424;
+      border-radius: 8px;
+      border: 1px solid #333;
+      margin-bottom: 16px;
+    }
+    .profile-big-skin {
+      width: 96px;
+      height: 96px;
+      image-rendering: pixelated;
+      border-radius: 8px;
+      background: #333;
+      flex-shrink: 0;
+    }
+    .profile-info h2 {
+      margin: 0 0 8px 0;
+      font-size: 1.35rem;
+      color: #ffffff;
+    }
+    .profile-stat {
+      font-size: 1rem;
+      color: #cbd5e1;
+      font-weight: bold;
+    }
+    .profile-stat span {
+      color: #60a5fa;
+    }
+    .profile-record-row {
+      display: grid;
+      grid-template-columns: 64px 1fr 120px 64px;
+      align-items: center;
+      background: #242424;
+      padding: 10px 14px;
+      border-radius: 6px;
+      border: 1px solid #333;
+      margin-bottom: 6px;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+    .profile-record-row:hover {
+      background: #2f2f2f;
+      border-color: #60a5fa;
+    }
+    .loading {
+      padding: 20px;
+      color: #aaa;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Matataki club performance</h1>
+
+    <!-- ページ切り替えナビゲーション -->
+    <div class="site-nav">
+      <a href="./index.html" class="nav-btn">Point Ranking</a>
+      <a href="./performance.html" class="nav-btn active">Performance</a>
+    </div>
+
+    <!-- 第1段落：レイアウト選択ボタン -->
+    <div class="section-box">
+      <div class="mode-buttons" id="mode-buttons">
+        <button type="button" class="mode-btn active" data-mode="course">コースごと</button>
+        <button type="button" class="mode-btn" data-mode="count">データ掲載数ランキング</button>
+        <button type="button" class="mode-btn" data-mode="search">プレイヤーデータベース検索</button>
+      </div>
+    </div>
+
+    <!-- メインコンテンツエリア -->
+    <div id="main-content">
+      <div class="loading">データを読み込み中...</div>
+    </div>
+  </div>
+
+  <script>
+    const PERFORMANCE_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSZcUp7yh9oCsq6_lZNC9W5TiFiXax31s8rAfWVEAjZeg_fPHNwB3Q8Y2RYqlnqmX0R8kKnv2TLSNXV/pub?gid=2026229270&single=true&output=csv";
+
+    let state = {
+      records: [],           // 全レコード { course, rank, rankNum, player, time, isNew }
+      courses: [],           // コース順序リスト
+      courseMap: new Map(),  // courseName -> records[]
+      playerMap: new Map(),  // playerName -> records[]
+      playerCountRanking: [], // { player, count, countRank }
+      currentMode: "course", // "course" | "count" | "search" | "profile"
+      prevMode: "course",
+      selectedCourse: "",
+      selectedPlayer: "",
+      searchQuery: ""
+    };
+
+    function getSkinUrl(playerName, size = 64) {
+      return `https://mc-heads.net/avatar/${encodeURIComponent(playerName)}/${size}`;
+    }
+
+    function createSkinImg(playerName, className, size = 64) {
+      const img = document.createElement("img");
+      img.src = getSkinUrl(playerName, size);
+      img.alt = playerName;
+      img.className = className;
+      img.onerror = function() {
+        this.onerror = null;
+        this.src = `https://mc-heads.net/avatar/MHF_Steve/${size}`;
+      };
+      return img;
+    }
+
+    // コース名をMAX4文字に整形（5文字以上は3文字+...で合計4文字表示）
+    function formatShortCourseName(name) {
+      const chars = Array.from(name);
+      if (chars.length <= 4) {
+        return name;
+      }
+      return chars.slice(0, 3).join("") + "...";
+    }
+
+    function parseRankNumber(rankStr) {
+      const match = (rankStr || "").toString().match(/\d+/);
+      return match ? Number(match[0]) : 9999;
+    }
+
+    async function init() {
+      const mainEl = document.getElementById("main-content");
+      try {
+        const res = await fetch(PERFORMANCE_CSV_URL);
+        if (!res.ok) throw new Error("CSVの取得に失敗しました");
+        const csvText = await res.text();
+
+        const parsed = Papa.parse(csvText, {
+          header: true,
+          skipEmptyLines: true
+        });
+
+        const fields = parsed.meta.fields || [];
+        const courseCol = fields.find(f => f.trim().toLowerCase() === "course") || fields[0];
+        const rankCol = fields.find(f => f.trim().toLowerCase() === "rank") || fields[1];
+        const playerCol = fields.find(f => f.trim().toLowerCase() === "player") || fields[2];
+        const timeCol = fields.find(f => f.trim().toLowerCase() === "time") || fields[3];
+        const newCol = fields.find(f => f.trim().toLowerCase() === "new") || fields[4];
+
+        const records = [];
+        const courses = [];
+        const courseMap = new Map();
+        const playerMap = new Map();
+
+        parsed.data.forEach(row => {
+          const course = (row[courseCol] || "").trim();
+          const rankRaw = (row[rankCol] || "").trim();
+          const player = (row[playerCol] || "").trim();
+          const time = (row[timeCol] || "").trim();
+          const newVal = newCol ? (row[newCol] || "").trim().toLowerCase() : "";
+
+          if (!course || !player) return;
+
+          const rankNum = parseRankNumber(rankRaw);
+          const rec = {
+            course,
+            rank: rankRaw.replace(/^#/, ""),
+            rankNum,
+            player,
+            time,
+            isNew: newVal === "new"
+          };
+
+          records.push(rec);
+
+          if (!courseMap.has(course)) {
+            courseMap.set(course, []);
+            courses.push(course);
+          }
+          courseMap.get(course).push(rec);
+
+          if (!playerMap.has(player)) {
+            playerMap.set(player, []);
+          }
+          playerMap.get(player).push(rec);
+        });
+
+        // コース内のレコードを順位順にソート
+        courseMap.forEach(list => {
+          list.sort((a, b) => a.rankNum - b.rankNum);
+        });
+
+        // プレイヤーごとのレコードも順位が高い順にソート
+        playerMap.forEach(list => {
+          list.sort((a, b) => a.rankNum - b.rankNum);
+        });
+
+        // 掲載数ランキングを作成
+        const playerCounts = Array.from(playerMap.entries()).map(([player, list]) => ({
+          player,
+          count: list.length,
+          countRank: 1
+        }));
+
+        playerCounts.sort((a, b) => b.count - a.count || a.player.localeCompare(b.player));
+
+        playerCounts.forEach((item, idx) => {
+          if (idx > 0 && item.count === playerCounts[idx - 1].count) {
+            item.countRank = playerCounts[idx - 1].countRank;
+          } else {
+            item.countRank = idx + 1;
+          }
+        });
+
+        state.records = records;
+        state.courses = courses;
+        state.courseMap = courseMap;
+        state.playerMap = playerMap;
+        state.playerCountRanking = playerCounts;
+        state.selectedCourse = courses[0] || "";
+
+        setupModeButtons();
+        render();
+      } catch (err) {
+        mainEl.innerHTML = `<div class="loading">エラー: ${err.message}</div>`;
+      }
+    }
+
+    function setupModeButtons() {
+      const buttons = document.querySelectorAll("#mode-buttons .mode-btn");
+      buttons.forEach(btn => {
+        btn.addEventListener("click", () => {
+          const mode = btn.getAttribute("data-mode");
+          state.currentMode = mode;
+          state.prevMode = mode;
+          updateModeButtonStyles();
+          render();
+        });
+      });
+    }
+
+    function updateModeButtonStyles() {
+      const buttons = document.querySelectorAll("#mode-buttons .mode-btn");
+      buttons.forEach(btn => {
+        const mode = btn.getAttribute("data-mode");
+        if (mode === state.currentMode) {
+          btn.classList.add("active");
+        } else {
+          btn.classList.remove("active");
+        }
+      });
+    }
+
+    function openPlayerProfile(playerName) {
+      if (state.currentMode !== "profile") {
+        state.prevMode = state.currentMode;
+      }
+      state.selectedPlayer = playerName;
+      state.currentMode = "profile";
+      updateModeButtonStyles();
+      render();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function jumpToCourseRanking(courseName) {
+      state.selectedCourse = courseName;
+      state.currentMode = "course";
+      state.prevMode = "course";
+      updateModeButtonStyles();
+      render();
+
+      setTimeout(() => {
+        const target = document.getElementById("ranking-section");
+        if (target) {
+          target.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      }, 30);
+    }
+
+    function render() {
+      const mainEl = document.getElementById("main-content");
+      mainEl.innerHTML = "";
+
+      if (state.currentMode === "course") {
+        renderCourseView(mainEl);
+      } else if (state.currentMode === "count") {
+        renderCountRankingView(mainEl);
+      } else if (state.currentMode === "search") {
+        renderSearchView(mainEl);
+      } else if (state.currentMode === "profile") {
+        renderProfileView(mainEl);
+      }
+    }
+
+    // --- ビュー1: コースごと（第2段落：コース選択 ＋ 第3段落：ランキング） ---
+    function renderCourseView(container) {
+      // 第2段落：コース選択ボタン
+      const courseSection = document.createElement("div");
+      courseSection.className = "section-box";
+
+      const grid = document.createElement("div");
+      grid.className = "course-grid";
+
+      state.courses.forEach(courseName => {
+        const list = state.courseMap.get(courseName) || [];
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "course-btn";
+        btn.title = courseName;
+        if (courseName === state.selectedCourse) {
+          btn.classList.add("active");
+        }
+
+        const iconsWrap = document.createElement("div");
+        iconsWrap.className = "course-icons";
+
+        if (list.length > 0) {
+          const firstPlayer = list[0].player;
+          iconsWrap.appendChild(createSkinImg(firstPlayer, "mini-skin", 32));
+
+          // 1〜10位までがすべて同じプレイヤーか判定（10件未満でも全員同一かつTOP10独占相当か確認）
+          const top10Records = list.slice(0, 10);
+          const isAllSamePlayer = top10Records.length >= 10 &&
+            top10Records.every(r => r.player === firstPlayer);
+
+          if (isAllSamePlayer) {
+            const fire = document.createElement("span");
+            fire.className = "fire-badge";
+            fire.textContent = "🔥";
+            iconsWrap.appendChild(fire);
+          } else if (list.length >= 2) {
+            iconsWrap.appendChild(createSkinImg(list[1].player, "mini-skin", 32));
+          } else {
+            const empty = document.createElement("span");
+            empty.className = "empty-slot";
+            iconsWrap.appendChild(empty);
+          }
+        }
+
+        const label = document.createElement("span");
+        label.className = "course-btn-label";
+        label.textContent = formatShortCourseName(courseName);
+
+        btn.appendChild(iconsWrap);
+        btn.appendChild(label);
+
+        btn.addEventListener("click", () => {
+          state.selectedCourse = courseName;
+          render();
+          const rankSec = document.getElementById("ranking-section");
+          if (rankSec) {
+            rankSec.scrollIntoView({ behavior: "smooth", block: "start" });
+          }
+        });
+
+        grid.appendChild(btn);
+      });
+
+      courseSection.appendChild(grid);
+      container.appendChild(courseSection);
+
+      // 第3段落：ランキング
+      const rankingSection = document.createElement("div");
+      rankingSection.className = "section-box";
+      rankingSection.id = "ranking-section";
+
+      const header = document.createElement("div");
+      header.className = "ranking-header";
+
+      const title = document.createElement("div");
+      title.className = "ranking-title";
+      title.textContent = state.selectedCourse || "コースを選択してください";
+      header.appendChild(title);
+      rankingSection.appendChild(header);
+
+      const listEl = document.createElement("div");
+      listEl.className = "ranking-list";
+
+      const selectedRecords = state.courseMap.get(state.selectedCourse) || [];
+      selectedRecords.forEach(rec => {
+        const row = document.createElement("div");
+        row.className = "rank-row";
+        if (rec.rankNum === 1) row.classList.add("rank-top1");
+        if (rec.rankNum === 2) row.classList.add("rank-top2");
+        if (rec.rankNum === 3) row.classList.add("rank-top3");
+
+        const rankDiv = document.createElement("div");
+        rankDiv.className = "rank-num";
+        rankDiv.textContent = `#${rec.rank}`;
+
+        const playerDiv = document.createElement("div");
+        playerDiv.className = "player-cell";
+        playerDiv.appendChild(createSkinImg(rec.player, "row-skin", 40));
+
+        const nameBtn = document.createElement("button");
+        nameBtn.type = "button";
+        nameBtn.className = "player-link";
+        nameBtn.textContent = rec.player;
+        nameBtn.addEventListener("click", () => openPlayerProfile(rec.player));
+        playerDiv.appendChild(nameBtn);
+
+        const timeDiv = document.createElement("div");
+        timeDiv.className = "time-cell";
+        timeDiv.textContent = rec.time || "--";
+
+        const newDiv = document.createElement("div");
+        newDiv.className = "new-cell";
+        if (rec.isNew) {
+          const badge = document.createElement("span");
+          badge.className = "new-badge";
+          badge.textContent = "NEW!";
+          newDiv.appendChild(badge);
+        }
+
+        row.appendChild(rankDiv);
+        row.appendChild(playerDiv);
+        row.appendChild(timeDiv);
+        row.appendChild(newDiv);
+        listEl.appendChild(row);
+      });
+
+      rankingSection.appendChild(listEl);
+      container.appendChild(rankingSection);
+    }
+
+    // --- ビュー2: データ掲載数ランキング ---
+    function renderCountRankingView(container) {
+      const box = document.createElement("div");
+      box.className = "section-box";
+
+      const header = document.createElement("div");
+      header.className = "ranking-header";
+      header.innerHTML = `<div class="ranking-title">データ掲載数ランキング（全${state.records.length}件）</div>`;
+      box.appendChild(header);
+
+      state.playerCountRanking.forEach(item => {
+        const row = document.createElement("div");
+        row.className = "count-row";
+        row.addEventListener("click", () => openPlayerProfile(item.player));
+
+        const left = document.createElement("div");
+        left.className = "count-left";
+
+        const rankSpan = document.createElement("span");
+        rankSpan.className = "count-rank";
+        rankSpan.textContent = `${item.countRank}位`;
+
+        const img = createSkinImg(item.player, "row-skin", 40);
+
+        const nameSpan = document.createElement("span");
+        nameSpan.style.fontWeight = "bold";
+        nameSpan.textContent = item.player;
+
+        left.appendChild(rankSpan);
+        left.appendChild(img);
+        left.appendChild(nameSpan);
+
+        const right = document.createElement("div");
+        right.className = "count-value";
+        right.textContent = `${item.count} / ${state.records.length}`;
+
+        row.appendChild(left);
+        row.appendChild(right);
+        box.appendChild(row);
+      });
+
+      container.appendChild(box);
+    }
+
+    // --- ビュー3: プレイヤーデータベース検索 ---
+    function renderSearchView(container) {
+      const box = document.createElement("div");
+      box.className = "section-box";
+
+      const input = document.createElement("input");
+      input.type = "text";
+      input.className = "search-input";
+      input.placeholder = "プレイヤー名を入力して検索...";
+      input.value = state.searchQuery;
+
+      const resultsWrap = document.createElement("div");
+
+      function updateResults() {
+        resultsWrap.innerHTML = "";
+        const q = state.searchQuery.trim().toLowerCase();
+        const filtered = state.playerCountRanking.filter(item =>
+          item.player.toLowerCase().includes(q)
+        );
+
+        if (filtered.length === 0) {
+          resultsWrap.innerHTML = `<div class="loading">一致するプレイヤーが見つかりません</div>`;
+          return;
+        }
+
+        filtered.forEach(item => {
+          const row = document.createElement("div");
+          row.className = "count-row";
+          row.addEventListener("click", () => openPlayerProfile(item.player));
+
+          const left = document.createElement("div");
+          left.className = "count-left";
+          left.appendChild(createSkinImg(item.player, "row-skin", 40));
+
+          const nameSpan = document.createElement("span");
+          nameSpan.style.fontWeight = "bold";
+          nameSpan.textContent = item.player;
+          left.appendChild(nameSpan);
+
+          const right = document.createElement("div");
+          right.className = "count-value";
+          right.textContent = `掲載数: ${item.count}/${state.records.length} (${item.countRank}位)`;
+
+          row.appendChild(left);
+          row.appendChild(right);
+          resultsWrap.appendChild(row);
+        });
+      }
+
+      input.addEventListener("input", (e) => {
+        state.searchQuery = e.target.value;
+        updateResults();
+      });
+
+      box.appendChild(input);
+      box.appendChild(resultsWrap);
+      container.appendChild(box);
+
+      updateResults();
+      input.focus();
+    }
+
+    // --- ビュー4: 個人ページ ---
+    function renderProfileView(container) {
+      const box = document.createElement("div");
+      box.className = "section-box";
+
+      const backBtn = document.createElement("button");
+      backBtn.type = "button";
+      backBtn.className = "profile-back-btn";
+      backBtn.textContent = "← 戻る";
+      backBtn.addEventListener("click", () => {
+        state.currentMode = state.prevMode || "course";
+        updateModeButtonStyles();
+        render();
+      });
+      box.appendChild(backBtn);
+
+      const playerName = state.selectedPlayer;
+      const playerRecords = state.playerMap.get(playerName) || [];
+      const countInfo = state.playerCountRanking.find(p => p.player === playerName);
+      const countRankText = countInfo ? `${countInfo.countRank}位` : "--";
+
+      // 1. でかいマインクラフトのスキン ＋ 2. 名前 ＋ 3. 掲載数 <数>/<総数> (掲載数の順位)
+      const header = document.createElement("div");
+      header.className = "profile-header";
+
+      const bigSkin = createSkinImg(playerName, "profile-big-skin", 128);
+
+      const info = document.createElement("div");
+      info.className = "profile-info";
+
+      const h2 = document.createElement("h2");
+      h2.textContent = playerName;
+
+      const stat = document.createElement("div");
+      stat.className = "profile-stat";
+      stat.innerHTML = `掲載数: <span>${playerRecords.length}/${state.records.length}</span> (${countRankText})`;
+
+      info.appendChild(h2);
+      info.appendChild(stat);
+      header.appendChild(bigSkin);
+      header.appendChild(info);
+      box.appendChild(header);
+
+      // 4. 掲載されているデータ一覧（順位が高い順・押すとそのアスレチックのランキングへ飛ぶ）
+      const listTitle = document.createElement("div");
+      listTitle.className = "ranking-title";
+      listTitle.style.marginBottom = "10px";
+      listTitle.textContent = "掲載データ一覧（クリックでコースランキングへ移動）";
+      box.appendChild(listTitle);
+
+      playerRecords.forEach(rec => {
+        const row = document.createElement("div");
+        row.className = "profile-record-row";
+        if (rec.rankNum === 1) row.classList.add("rank-top1");
+        if (rec.rankNum === 2) row.classList.add("rank-top2");
+        if (rec.rankNum === 3) row.classList.add("rank-top3");
+
+        row.addEventListener("click", () => jumpToCourseRanking(rec.course));
+
+        const rankDiv = document.createElement("div");
+        rankDiv.className = "rank-num";
+        rankDiv.textContent = `#${rec.rank}`;
+
+        const courseDiv = document.createElement("div");
+        courseDiv.style.fontWeight = "bold";
+        courseDiv.textContent = rec.course;
+
+        const timeDiv = document.createElement("div");
+        timeDiv.className = "time-cell";
+        timeDiv.textContent = rec.time || "--";
+
+        const newDiv = document.createElement("div");
+        newDiv.className = "new-cell";
+        if (rec.isNew) {
+          const badge = document.createElement("span");
+          badge.className = "new-badge";
+          badge.textContent = "NEW!";
+          newDiv.appendChild(badge);
+        }
+
+        row.appendChild(rankDiv);
+        row.appendChild(courseDiv);
+        row.appendChild(timeDiv);
+        row.appendChild(newDiv);
+        box.appendChild(row);
+      });
+
+      container.appendChild(box);
+    }
+
+    init();
+  </script>
+</body>
+</html>
