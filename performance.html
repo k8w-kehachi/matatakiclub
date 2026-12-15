@@ -140,9 +140,9 @@
       align-items: center;
       justify-content: space-between;
       flex-wrap: wrap;
-      gap: 8px;
+      gap: 10px;
       margin-bottom: 12px;
-      padding-bottom: 8px;
+      padding-bottom: 10px;
       border-bottom: 1px solid #333;
     }
     .ranking-course-title {
@@ -150,6 +150,54 @@
       font-weight: bold;
       color: #f8fafc;
     }
+
+    /* コース画像エリア */
+    .course-media-box {
+      margin-bottom: 14px;
+      background: #161616;
+      border: 1px solid #2d2d2d;
+      border-radius: 8px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+    .course-banner-img {
+      width: 100%;
+      max-height: 220px;
+      object-fit: cover;
+      border-radius: 6px;
+      display: block;
+    }
+    .course-media-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 0.8rem;
+      color: #a1a1aa;
+    }
+    .upload-label-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: #282828;
+      color: #e4e4e7;
+      border: 1px solid #3f3f46;
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 0.78rem;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .upload-label-btn:hover {
+      background: #343434;
+      border-color: #60a5fa;
+    }
+
     .ranking-list {
       display: flex;
       flex-direction: column;
@@ -296,7 +344,7 @@
       border: 1px solid #3f3f46;
       border-radius: 12px;
       width: 100%;
-      max-width: 600px;
+      max-width: 640px;
       max-height: 90vh;
       overflow-y: auto;
       padding: 22px;
@@ -318,62 +366,168 @@
     .modal-close:hover {
       background: #3f3f46;
     }
+
+    /* 個人ページ上部: [得意なコース] [全身スキン＋名前＋掲載数] */
+    .profile-header-grid {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 24px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+      padding-top: 8px;
+    }
+    .best-course-box {
+      background: #22252a;
+      border: 1px solid #3b4252;
+      border-radius: 10px;
+      padding: 12px 14px;
+      min-width: 165px;
+      max-width: 220px;
+      text-align: center;
+    }
+    .best-course-label {
+      font-size: 0.78rem;
+      font-weight: bold;
+      color: #93c5fd;
+      margin-bottom: 6px;
+    }
+    .best-course-thumb {
+      width: 100%;
+      height: 64px;
+      object-fit: cover;
+      border-radius: 6px;
+      margin-bottom: 6px;
+      display: block;
+    }
+    .best-course-name-btn {
+      background: none;
+      border: none;
+      color: #ffffff;
+      font-size: 0.98rem;
+      font-weight: 800;
+      cursor: pointer;
+      padding: 2px 4px;
+      text-decoration: underline;
+    }
+    .best-course-name-btn:hover {
+      color: #60a5fa;
+    }
+    .best-course-pts {
+      font-size: 0.82rem;
+      font-weight: bold;
+      color: #fbbf24;
+      margin-top: 3px;
+    }
+
     .profile-top {
       display: flex;
       flex-direction: column;
       align-items: center;
       text-align: center;
-      margin-bottom: 18px;
     }
-    /* 全身スキン比率（幅1:高さ2）に合わせて縦長に設定 */
     .profile-big-skin {
       width: 90px;
       height: 180px;
       object-fit: contain;
       image-rendering: pixelated;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
       filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.6));
     }
     .profile-name {
-      font-size: 1.45rem;
+      font-size: 1.4rem;
       font-weight: 800;
       color: #ffffff;
       margin: 0 0 6px 0;
     }
     .profile-stats {
-      font-size: 0.98rem;
+      font-size: 0.94rem;
       color: #a3e635;
       font-weight: bold;
       background: #232a1d;
       border: 1px solid #3f6212;
-      padding: 6px 14px;
+      padding: 5px 12px;
       border-radius: 999px;
     }
-    .profile-records {
+
+    /* プルダウン形式の成績一覧 */
+    .course-accordion-list {
       display: flex;
       flex-direction: column;
       gap: 6px;
     }
-    .profile-record-btn {
+    .course-accordion-item {
+      background: #242424;
+      border: 1px solid #363636;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .course-accordion-summary {
       display: flex;
       align-items: center;
-      gap: 10px;
-      width: 100%;
+      gap: 8px;
       padding: 10px 12px;
-      background: #252525;
-      border: 1px solid #383838;
-      border-radius: 8px;
-      color: #f4f4f5;
       cursor: pointer;
-      text-align: left;
-      font-family: inherit;
+      user-select: none;
       font-size: 0.92rem;
-      transition: background-color 0.15s ease, border-color 0.15s ease;
+      font-weight: bold;
+      color: #f4f4f5;
+      list-style: none;
     }
-    .profile-record-btn:hover {
-      background: #2f2f2f;
-      border-color: #60a5fa;
+    .course-accordion-summary::-webkit-details-marker {
+      display: none;
     }
+    .course-accordion-summary:hover {
+      background: #2c2c2c;
+    }
+    .caret-icon {
+      display: inline-block;
+      width: 14px;
+      color: #93c5fd;
+      transition: transform 0.15s ease;
+      font-size: 0.8rem;
+    }
+    details[open] .caret-icon {
+      transform: rotate(90deg);
+    }
+    .dots-pattern {
+      margin-left: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.92rem;
+      letter-spacing: 0.04em;
+      color: #fde047;
+      white-space: nowrap;
+    }
+    .jump-course-btn {
+      background: #1e3a8a;
+      color: #dbeafe;
+      border: 1px solid #3b82f6;
+      border-radius: 5px;
+      padding: 3px 8px;
+      font-size: 0.74rem;
+      font-weight: bold;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .jump-course-btn:hover {
+      background: #2563eb;
+    }
+    .accordion-details-body {
+      padding: 8px 14px 12px 28px;
+      background: #1c1c1c;
+      border-top: 1px solid #2f2f2f;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 0.9rem;
+      color: #e4e4e7;
+    }
+    .detail-rank-line {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
     .loading {
       color: #a1a1aa;
       padding: 16px 0;
@@ -413,10 +567,15 @@
   <script>
     const PERFORMANCE_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSZcUp7yh9oCsq6_lZNC9W5TiFiXax31s8rAfWVEAjZeg_fPHNwB3Q8Y2RYqlnqmX0R8kKnv2TLSNXV/pub?gid=2026229270&single=true&output=csv";
 
+    const CIRCLED_NUMS = ["①", "②", "③", "④", "⑤", "⑥", "⑦", "⑧", "⑨", "⑩"];
+
+    // ブラウザ上で一時添付されたコース画像を保持 (courseName -> dataURL)
+    const uploadedCourseImages = new Map();
+
     let state = {
       records: [],           // { course, rank, rankNum, player, time, isNew }
       courses: [],           // [{ name, entries: [...] }]
-      playerStats: [],       // [{ name, count, rank, entries: [...] }]
+      playerStats: [],       // [{ name, count, rank, courseGroups: [...], bestCourse: {...} }]
       totalRecordsCount: 0,  // 全掲載データ総数
       currentMode: "course", // "course" | "count_ranking" | "player_search"
       selectedCourse: "",
@@ -431,6 +590,39 @@
       return `https://mc-heads.net/body/${encodeURIComponent(playerName)}/180`;
     }
 
+    // コース画像候補URLを返す（アップロード済みがあれば優先、なければ ./images/<courseName>.png）
+    function getCourseImageCandidates(courseName) {
+      if (uploadedCourseImages.has(courseName)) {
+        return [uploadedCourseImages.get(courseName)];
+      }
+      const enc = encodeURIComponent(courseName);
+      return [
+        `./images/${enc}.png`,
+        `./images/${enc}.jpg`,
+        `./images/${enc}.jpeg`,
+        `./images/${enc}.webp`
+      ];
+    }
+
+    // 画像要素に候補URLを順番に試行し、どれも無ければ非表示にしてコールバックを呼ぶ
+    function applyCourseImageWithFallback(imgEl, courseName, onAllFailed) {
+      const candidates = getCourseImageCandidates(courseName);
+      let idx = 0;
+
+      function tryNext() {
+        if (idx >= candidates.length) {
+          imgEl.style.display = "none";
+          if (typeof onAllFailed === "function") onAllFailed();
+          return;
+        }
+        imgEl.style.display = "block";
+        imgEl.src = candidates[idx++];
+      }
+
+      imgEl.onerror = tryNext;
+      tryNext();
+    }
+
     // コース名をMAX4文字（超える場合は4文字＋...）に整形
     function formatCourseButtonLabel(courseName) {
       const chars = Array.from(courseName);
@@ -443,6 +635,23 @@
     function parseRankNumber(rankStr) {
       const num = parseInt((rankStr || "").replace(/[^\d]/g, ""), 10);
       return Number.isNaN(num) ? 9999 : num;
+    }
+
+    // 1位=10pt, 2位=9pt, ..., 10位=1pt（11位以降は0pt）
+    function calcRankPoints(rankNum) {
+      if (rankNum >= 1 && rankNum <= 10) {
+        return 11 - rankNum;
+      }
+      return 0;
+    }
+
+    // ①●●④●⑥●●●⑩ 形式の文字列を生成
+    function buildTop10PatternString(achievedRankNumsSet) {
+      let out = "";
+      for (let r = 1; r <= 10; r++) {
+        out += achievedRankNumsSet.has(r) ? CIRCLED_NUMS[r - 1] : "●";
+      }
+      return out;
     }
 
     async function init() {
@@ -483,7 +692,7 @@
           });
         });
 
-        // コースごとにグループ化（スプレッドシート登場順を維持）
+        // コースごとにグループ化
         const courseMap = new Map();
         records.forEach(rec => {
           if (!courseMap.has(rec.course)) {
@@ -501,7 +710,7 @@
           });
         });
 
-        // プレイヤー別統計・掲載数ランキング集計
+        // プレイヤー別統計・コース別グループ・得意なコース集計
         const playerMap = new Map();
         records.forEach(rec => {
           if (!playerMap.has(rec.player)) {
@@ -512,12 +721,54 @@
 
         const playerStats = [];
         playerMap.forEach((entries, name) => {
-          const sortedEntries = [...entries].sort((a, b) => a.rankNum - b.rankNum);
+          // コースごとにまとめる（コース登場順を維持）
+          const perCourseMap = new Map();
+          entries.forEach(rec => {
+            if (!perCourseMap.has(rec.course)) {
+              perCourseMap.set(rec.course, []);
+            }
+            perCourseMap.get(rec.course).push(rec);
+          });
+
+          const courseGroups = [];
+          let bestCourse = null;
+
+          perCourseMap.forEach((cEntries, courseName) => {
+            const sortedCEntries = [...cEntries].sort((a, b) => a.rankNum - b.rankNum);
+            const rankSet = new Set(sortedCEntries.map(e => e.rankNum));
+            let pts = 0;
+            rankSet.forEach(rNum => {
+              pts += calcRankPoints(rNum);
+            });
+
+            const groupObj = {
+              course: courseName,
+              entries: sortedCEntries,
+              rankSet,
+              pattern: buildTop10PatternString(rankSet),
+              points: pts
+            };
+            courseGroups.push(groupObj);
+
+            if (
+              !bestCourse ||
+              groupObj.points > bestCourse.points ||
+              (groupObj.points === bestCourse.points &&
+                groupObj.entries[0].rankNum < bestCourse.entries[0].rankNum)
+            ) {
+              bestCourse = groupObj;
+            }
+          });
+
+          // 得意なコース順（ポイント降順）に並べておくと成績一覧も自然に見やすい
+          courseGroups.sort((a, b) => b.points - a.points || a.entries[0].rankNum - b.entries[0].rankNum);
+
           playerStats.push({
             name,
-            count: sortedEntries.length,
+            count: entries.length,
             rank: 1,
-            entries: sortedEntries
+            courseGroups,
+            bestCourse
           });
         });
 
@@ -574,6 +825,20 @@
       });
     }
 
+    function navigateToCourseRanking(courseName) {
+      closeProfileModal();
+      state.currentMode = "course";
+      state.selectedCourse = courseName;
+
+      document.querySelectorAll(".mode-btn").forEach(b => {
+        b.classList.toggle("active", b.getAttribute("data-mode") === "course");
+      });
+
+      const main = document.getElementById("main-content");
+      main.innerHTML = "";
+      renderCourseMode(main, true);
+    }
+
     function renderMain() {
       const main = document.getElementById("main-content");
       main.innerHTML = "";
@@ -587,9 +852,9 @@
       }
     }
 
-    // モード1: コースごと（第2段落: コース選択ボタン + 第3段落: ランキング）
+    // モード1: コースごと
     function renderCourseMode(container, shouldScrollToRanking = false) {
-      // --- 第2段落: コース選択ボタン（スキンなし） ---
+      // --- 第2段落: コース選択ボタン（スキンなし・4列ごと） ---
       const courseSection = document.createElement("section");
       courseSection.className = "section-box";
 
@@ -631,7 +896,7 @@
       courseSection.appendChild(grid);
       container.appendChild(courseSection);
 
-      // --- 第3段落: ランキング（スキン顔画像あり） ---
+      // --- 第3段落: ランキング ---
       const rankingSection = document.createElement("section");
       rankingSection.className = "section-box";
       rankingSection.id = "ranking-section";
@@ -652,6 +917,52 @@
       rHeader.appendChild(rTitle);
 
       rankingSection.appendChild(rHeader);
+
+      // アスレチック画像表示＆添付エリア
+      const mediaBox = document.createElement("div");
+      mediaBox.className = "course-media-box";
+
+      const courseImg = document.createElement("img");
+      courseImg.alt = `${currentCourse.name} の画像`;
+      courseImg.className = "course-banner-img";
+      mediaBox.appendChild(courseImg);
+
+      const mediaControls = document.createElement("div");
+      mediaControls.className = "course-media-controls";
+
+      const statusSpan = document.createElement("span");
+      statusSpan.textContent = `コース画像: ./images/${currentCourse.name}.png`;
+
+      const uploadLabel = document.createElement("label");
+      uploadLabel.className = "upload-label-btn";
+      uploadLabel.textContent = "画像を添付";
+
+      const fileInput = document.createElement("input");
+      fileInput.type = "file";
+      fileInput.accept = "image/*";
+      fileInput.style.display = "none";
+      fileInput.addEventListener("change", (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          uploadedCourseImages.set(currentCourse.name, ev.target.result);
+          applyCourseImageWithFallback(courseImg, currentCourse.name, () => {});
+          statusSpan.textContent = `添付済み: ${file.name}`;
+        };
+        reader.readAsDataURL(file);
+      });
+
+      uploadLabel.appendChild(fileInput);
+      mediaControls.appendChild(statusSpan);
+      mediaControls.appendChild(uploadLabel);
+      mediaBox.appendChild(mediaControls);
+
+      applyCourseImageWithFallback(courseImg, currentCourse.name, () => {
+        statusSpan.textContent = `未設定（./images/${currentCourse.name}.png を配置するか、右から添付できます）`;
+      });
+
+      rankingSection.appendChild(mediaBox);
 
       const list = document.createElement("div");
       list.className = "ranking-list";
@@ -857,7 +1168,42 @@
       closeBtn.addEventListener("click", closeProfileModal);
       card.appendChild(closeBtn);
 
-      // 1・でかいマインクラフトの全身スキン / 2・名前 / 3・掲載数 <数>/<総数> (掲載数の順位)
+      // 上部: [得意なコース] と [全身スキン・名前・掲載数]
+      const headerGrid = document.createElement("div");
+      headerGrid.className = "profile-header-grid";
+
+      // 左側: 得意なコース
+      if (playerObj.bestCourse) {
+        const bestBox = document.createElement("div");
+        bestBox.className = "best-course-box";
+
+        const bestLabel = document.createElement("div");
+        bestLabel.className = "best-course-label";
+        bestLabel.textContent = "得意なコース";
+        bestBox.appendChild(bestLabel);
+
+        const bestThumb = document.createElement("img");
+        bestThumb.alt = playerObj.bestCourse.course;
+        bestThumb.className = "best-course-thumb";
+        bestBox.appendChild(bestThumb);
+        applyCourseImageWithFallback(bestThumb, playerObj.bestCourse.course);
+
+        const bestCourseBtn = document.createElement("button");
+        bestCourseBtn.type = "button";
+        bestCourseBtn.className = "best-course-name-btn";
+        bestCourseBtn.textContent = playerObj.bestCourse.course;
+        bestCourseBtn.addEventListener("click", () => navigateToCourseRanking(playerObj.bestCourse.course));
+        bestBox.appendChild(bestCourseBtn);
+
+        const bestPts = document.createElement("div");
+        bestPts.className = "best-course-pts";
+        bestPts.textContent = `${playerObj.bestCourse.points}pt`;
+        bestBox.appendChild(bestPts);
+
+        headerGrid.appendChild(bestBox);
+      }
+
+      // 右側（中央）: 全身スキン・名前・掲載数
       const top = document.createElement("div");
       top.className = "profile-top";
 
@@ -881,67 +1227,77 @@
       top.appendChild(bigSkin);
       top.appendChild(nameHeading);
       top.appendChild(statsBadge);
-      card.appendChild(top);
+      headerGrid.appendChild(top);
 
-      // 4・掲載されているデータ一覧（順位が高い順）→ 押したらそのコースのランキングに飛ぶ
+      card.appendChild(headerGrid);
+
+      // 成績一覧（コースごとのプルダウン）
       const listTitle = document.createElement("div");
       listTitle.className = "section-title";
-      listTitle.textContent = "掲載データ一覧（クリックで該当コースのランキングへ移動）";
+      listTitle.textContent = "成績一覧（コースをクリックで詳細展開）";
       card.appendChild(listTitle);
 
-      const recordsList = document.createElement("div");
-      recordsList.className = "profile-records";
+      const accordionList = document.createElement("div");
+      accordionList.className = "course-accordion-list";
 
-      playerObj.entries.forEach(entry => {
-        const recBtn = document.createElement("button");
-        recBtn.type = "button";
-        recBtn.className = "profile-record-btn";
+      playerObj.courseGroups.forEach(group => {
+        const details = document.createElement("details");
+        details.className = "course-accordion-item";
 
-        const rankSpan = document.createElement("span");
-        rankSpan.className = "rank-num";
-        rankSpan.textContent = `#${entry.rank}`;
-        if (entry.rankNum === 1) rankSpan.style.color = "#fde047";
-        if (entry.rankNum === 2) rankSpan.style.color = "#f1f5f9";
-        if (entry.rankNum === 3) rankSpan.style.color = "#fdba74";
+        const summary = document.createElement("summary");
+        summary.className = "course-accordion-summary";
 
-        const courseSpan = document.createElement("span");
-        courseSpan.style.fontWeight = "bold";
-        courseSpan.textContent = entry.course;
+        const caret = document.createElement("span");
+        caret.className = "caret-icon";
+        caret.textContent = "＞";
 
-        const timeSpan = document.createElement("span");
-        timeSpan.className = "rank-time";
-        timeSpan.textContent = entry.time || "--";
+        const cName = document.createElement("span");
+        cName.textContent = group.course;
 
-        recBtn.appendChild(rankSpan);
-        recBtn.appendChild(courseSpan);
-        recBtn.appendChild(timeSpan);
+        const patternSpan = document.createElement("span");
+        patternSpan.className = "dots-pattern";
+        patternSpan.textContent = group.pattern;
 
-        if (entry.isNew) {
-          const newBadge = document.createElement("span");
-          newBadge.className = "new-badge";
-          newBadge.textContent = "NEW!";
-          recBtn.appendChild(newBadge);
-        }
-
-        // 押したら個人ページを閉じ、「コースごと」モードに切り替えてそのコースのランキングへ飛ぶ
-        recBtn.addEventListener("click", () => {
-          closeProfileModal();
-          state.currentMode = "course";
-          state.selectedCourse = entry.course;
-
-          document.querySelectorAll(".mode-btn").forEach(b => {
-            b.classList.toggle("active", b.getAttribute("data-mode") === "course");
-          });
-
-          const main = document.getElementById("main-content");
-          main.innerHTML = "";
-          renderCourseMode(main, true);
+        const jumpBtn = document.createElement("button");
+        jumpBtn.type = "button";
+        jumpBtn.className = "jump-course-btn";
+        jumpBtn.textContent = "ランキングへ";
+        jumpBtn.addEventListener("click", (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          navigateToCourseRanking(group.course);
         });
 
-        recordsList.appendChild(recBtn);
+        summary.appendChild(caret);
+        summary.appendChild(cName);
+        summary.appendChild(patternSpan);
+        summary.appendChild(jumpBtn);
+
+        const body = document.createElement("div");
+        body.className = "accordion-details-body";
+
+        group.entries.forEach(entry => {
+          const line = document.createElement("div");
+          line.className = "detail-rank-line";
+          const timeText = entry.time || "--";
+          line.textContent = `- ${entry.rank}位 ${timeText}`;
+
+          if (entry.isNew) {
+            const newBadge = document.createElement("span");
+            newBadge.className = "new-badge";
+            newBadge.textContent = "NEW!";
+            line.appendChild(newBadge);
+          }
+
+          body.appendChild(line);
+        });
+
+        details.appendChild(summary);
+        details.appendChild(body);
+        accordionList.appendChild(details);
       });
 
-      card.appendChild(recordsList);
+      card.appendChild(accordionList);
       modal.appendChild(card);
       modal.style.display = "flex";
     }
