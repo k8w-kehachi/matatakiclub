@@ -462,18 +462,13 @@
     details[open] .caret-icon {
       transform: rotate(90deg);
     }
-    .dots-pattern {
+    .rank-badges-line {
       margin-left: auto;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 0.92rem;
+      font-size: 0.95rem;
       letter-spacing: 0.04em;
-      white-space: nowrap;
-    }
-    .hit-num {
       color: #fde047;
-    }
-    .miss-dot {
-      color: #71717a;
+      white-space: nowrap;
     }
     .jump-course-btn {
       background: #1e3a8a;
@@ -548,7 +543,7 @@
 
     let state = {
       records: [],           // { course, rank, rankNum, player, time, isNew }
-      courses: [],           // [{ name, entries: [...], existingRanks: [...] }]
+      courses: [],           // [{ name, entries: [...] }]
       playerStats: [],       // [{ name, count, rank, courseGroups: [...], bestCourse: {...} }]
       totalRecordsCount: 0,  // 全掲載データ総数
       currentMode: "course", // "course" | "count_ranking" | "player_search"
@@ -613,28 +608,16 @@
       return 0;
     }
 
-    // 存在する順位（1〜10）のみを対象に、個数分の丸数字と灰色の●を生成
-    function renderTop10PatternElement(rankCountMap, existingRanks) {
-      const container = document.createElement("span");
-      container.className = "dots-pattern";
-
-      existingRanks.forEach(r => {
-        if (r < 1 || r > 10) return;
+    // 獲得した順位の丸数字を個数分だけ並べる（●なし）
+    function buildEarnedCircledRanks(rankCountMap) {
+      let out = "";
+      for (let r = 1; r <= 10; r++) {
         const cnt = rankCountMap.get(r) || 0;
         if (cnt > 0) {
-          const hitSpan = document.createElement("span");
-          hitSpan.className = "hit-num";
-          hitSpan.textContent = CIRCLED_NUMS[r - 1].repeat(cnt);
-          container.appendChild(hitSpan);
-        } else {
-          const missSpan = document.createElement("span");
-          missSpan.className = "miss-dot";
-          missSpan.textContent = "●";
-          container.appendChild(missSpan);
+          out += CIRCLED_NUMS[r - 1].repeat(cnt);
         }
-      });
-
-      return container;
+      }
+      return out;
     }
 
     async function init() {
@@ -675,7 +658,7 @@
           });
         });
 
-        // コースごとにグループ化＆そのコースに存在する順位一覧を記録
+        // コースごとにグループ化
         const courseMap = new Map();
         records.forEach(rec => {
           if (!courseMap.has(rec.course)) {
@@ -685,23 +668,11 @@
         });
 
         const courses = [];
-        const courseExistingRanksMap = new Map();
-
         courseMap.forEach((entries, name) => {
           const sortedEntries = [...entries].sort((a, b) => a.rankNum - b.rankNum);
-          const rankSetInCourse = new Set();
-          sortedEntries.forEach(e => {
-            if (e.rankNum >= 1 && e.rankNum <= 10) {
-              rankSetInCourse.add(e.rankNum);
-            }
-          });
-          const existingRanks = Array.from(rankSetInCourse).sort((a, b) => a - b);
-          courseExistingRanksMap.set(name, existingRanks);
-
           courses.push({
             name,
-            entries: sortedEntries,
-            existingRanks
+            entries: sortedEntries
           });
         });
 
@@ -737,13 +708,11 @@
               pts += calcRankPoints(e.rankNum);
             });
 
-            const existingRanks = courseExistingRanksMap.get(courseName) || [];
-
             const groupObj = {
               course: courseName,
               entries: sortedCEntries,
               rankCountMap,
-              existingRanks,
+              earnedBadges: buildEarnedCircledRanks(rankCountMap),
               points: pts
             };
             courseGroups.push(groupObj);
@@ -1227,7 +1196,9 @@
         const cName = document.createElement("span");
         cName.textContent = group.course;
 
-        const patternEl = renderTop10PatternElement(group.rankCountMap, group.existingRanks);
+        const badgesSpan = document.createElement("span");
+        badgesSpan.className = "rank-badges-line";
+        badgesSpan.textContent = group.earnedBadges;
 
         const jumpBtn = document.createElement("button");
         jumpBtn.type = "button";
@@ -1241,7 +1212,7 @@
 
         summary.appendChild(caret);
         summary.appendChild(cName);
-        summary.appendChild(patternEl);
+        summary.appendChild(badgesSpan);
         summary.appendChild(jumpBtn);
 
         const body = document.createElement("div");
